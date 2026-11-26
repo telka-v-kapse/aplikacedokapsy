@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikace do kapsy</title>
+<meta name="description" content="Malé šikovné aplikace z Česka. Jeden člověk, jeden supermozek a spousta nápadů.">
+<meta property="og:title" content="Aplikace do kapsy">
+<meta property="og:description" content="Malé šikovné aplikace z Česka. Vejdou se do každé kapsy.">
+<meta property="og:image" content="obrazky/banner.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --krem:#f6f0e2; --krem2:#efe8da; --papir:#fbf7ee; --tma:#1b1f2a; --tma2:#262b39;
+    --oranz:#e8742a; --oranz2:#c25b1c; --hneda:#5c3c27; --seda:#5f6675; --linka:#e2d8c4; --zelena:#2f9e63;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--krem);color:var(--tma);font:17px/1.65 Lora,Georgia,serif}
+  h1,h2,h3,.nadpis{font-family:Poppins,system-ui,sans-serif;line-height:1.2;margin:0}
+  a{color:var(--oranz2)}
+  .hero{background:var(--papir);border-bottom:1px solid var(--linka)}
+  .hero img{display:block;width:100%;height:auto;max-height:520px;object-fit:cover;object-position:center}
+  .obal{max-width:880px;margin:0 auto;padding:0 20px}
+  section{padding:56px 0 8px}
+  h2{font-size:30px;font-weight:700;letter-spacing:-.5px;margin-bottom:14px}
+  h2 .o{color:var(--oranz)}
+  .steh{height:4px;width:120px;margin:0 0 22px;background:repeating-linear-gradient(90deg,var(--oranz) 0 14px,transparent 14px 24px);border-radius:2px}
+  p{margin:0 0 14px}
+  .uvod{font-size:19px}
+  .hodnoty{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:22px 0 6px;padding:0;list-style:none}
+  .hodnoty li{background:var(--papir);border:1px solid var(--linka);border-radius:14px;padding:14px 16px;font-size:15.5px;line-height:1.45}
+  .hodnoty b{display:block;font-family:Poppins,sans-serif;font-weight:700;font-size:16px;margin-bottom:2px}
+  .karty{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .karta{background:var(--tma);color:#f3ede2;border-radius:20px;padding:22px;display:flex;gap:16px;align-items:flex-start;text-decoration:none;
+         box-shadow:0 10px 30px rgba(27,31,42,.18);transition:transform .15s}
+  a.karta:hover{transform:translateY(-3px)}
+  .karta img{width:64px;height:64px;border-radius:16px;flex:none}
+  .karta h3{font-size:20px;color:#fff;margin-bottom:4px}
+  .karta p{font-size:15px;line-height:1.5;margin:0;color:#c9cdd6}
+  .stitek{display:inline-block;font:600 12px/1 Poppins,sans-serif;letter-spacing:.3px;padding:5px 9px;border-radius:99px;margin-bottom:8px}
+  .stitek.test{background:rgba(232,116,42,.18);color:#ffb27a}
+  .stitek.brzy{background:rgba(255,255,255,.1);color:#c9cdd6}
+  .karta.ceka{background:var(--tma2);border:2px dashed #3a4152;box-shadow:none}
+  .ceka .ikona{width:64px;height:64px;border-radius:16px;flex:none;display:grid;place-items:center;background:#2f3546;font-size:30px}
+  .upoutavky{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .upoutavka{background:var(--papir);border:1px solid var(--linka);border-radius:20px;overflow:hidden;padding:0 0 18px}
+  .upoutavka svg{display:block;width:100%;height:auto;background:linear-gradient(180deg,#fbf7ee,#efe8da)}
+  .upoutavka h3{font-size:19px;margin:16px 20px 4px}
+  .upoutavka .vyresime{margin:0 20px;font:700 18px Poppins,sans-serif;color:var(--oranz)}
+  .dovetek{font:italic 400 16px Lora,Georgia,serif;color:var(--seda)}
+  .odmena{margin-top:10px;background:var(--papir);border:1px dashed var(--oranz);border-radius:14px;padding:14px 16px;font-size:16px}
+  .odmena span{display:block;color:var(--seda);font-style:italic;margin-top:2px}
+  .pozvanka{margin-top:16px;font-size:16px}
+  .karty{grid-template-columns:repeat(auto-fit,minmax(260px,560px))}
+  .box{background:var(--papir);border:1px solid var(--linka);border-radius:20px;padding:24px}
+  .box.tmavy{background:var(--tma);color:#f3ede2;border:none}
+  .box.tmavy h2{color:#fff}
+  .tlacitko{display:inline-block;font:700 16px/1 Poppins,sans-serif;text-decoration:none;color:#fff;background:var(--oranz);
+            padding:14px 20px;border-radius:14px;margin:6px 8px 0 0;border:0;cursor:pointer}
+  .tlacitko:hover{background:var(--oranz2)}
+  .tlacitko.svetle{background:transparent;color:var(--tma);border:2px solid var(--tma)}
+  .box.tmavy .tlacitko.svetle{color:#fff;border-color:#fff}
+  details{margin-top:14px}
+  summary{cursor:pointer;font:600 15px Poppins,sans-serif;color:var(--oranz2)}
+  pre{white-space:pre-wrap;background:#fff;border:1px solid var(--linka);border-radius:12px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#2a2f3c;max-height:340px;overflow:auto}
+  .poznamka{font-size:14px;color:var(--seda)}
+  footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--linka);font-size:14px;color:var(--seda);text-align:center}
+  @media (max-width:600px){
+    body{font-size:16px} h2{font-size:25px} .uvod{font-size:17.5px}
+    section{padding-top:42px} .hero img{min-height:270px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <picture>
+    <source srcset="obrazky/banner.webp" type="image/webp">
+    <img src="obrazky/banner.jpg" width="1920" height="720"
+         alt="Aplikace do kapsy – mobil vykukující z kapsy kabátu a ruka, která vytahuje mobil ze zadní kapsy džínů">
+  </picture>
+</header>
+
+<main class="obal">
+
+  <section id="o-mne">
+    <h2>Jeden člověk, jeden supermozek <span class="o">a spousta nápadů</span></h2>
+    <div class="steh"></div>
+    <p class="uvod">IT není moje profese. Je to můj koníček – už víc než 25 let. Dlouho jsem nápady na aplikace jen nosil v hlavě,
+      protože programovat jsem se nikdy pořádně nenaučil.</p>
+    <p>Pak přišla umělá inteligence a všechno se změnilo. Dnes to funguje tak, že já vymýšlím, zkouším, ladím a trápím
+      testery – a můj „supermozek“, AI pomocník, píše kód. Z nápadu je za pár večerů aplikace, kterou nosím v kapse.
+      A když se osvědčí, rád ji dám i ostatním.</p>
+    <ul class="hodnoty">
+      <li><b>🇨🇿 Česky</b>Aplikace v češtině a slovenštině, pro lidi odsud.</li>
+      <li><b>🙅 Bez reklam</b>Žádné reklamy, žádné sledování, žádné účty navíc.</li>
+      <li><b>🔒 Data zůstávají u tebe</b>Co se dá udělat v telefonu, zůstane v telefonu.</li>
+      <li><b>🎯 Malé a jednoduché</b>Každá aplikace umí jednu věc pořádně.</li>
+    </ul>
+  </section>
+
+  <section id="aplikace">
+    <h2>Aplikace</h2>
+    <div class="steh"></div>
+    <div class="karty">
+      <a class="karta" href="https://telkavkapse.cz/">
+        <img src="obrazky/telka.png" alt="">
+        <div>
+          <span class="stitek test">Právě v testování na Google Play</span>
+          <h3>Telka v kapse</h3>
+          <p>Ovladač pro televize s Google TV a Android TV v mobilu – touchpad, psaní, hledání, zapnutí televize i z hlubokého spánku.</p>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section id="pecou">
+    <h2>Další aplikace už se <span class="o">pečou</span> 🍞</h2>
+    <div class="steh"></div>
+    <div class="upoutavky">
+
+      <div class="upoutavka">
+        <svg viewBox="0 0 360 230" role="img" aria-label="Náznak připravované aplikace: seznam záruk a účtenek v mobilu">
+          <defs>
+            <linearGradient id="u1d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3142"/><stop offset="1" stop-color="#151925"/></linearGradient>
+            <linearGradient id="u1k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43557a"/><stop offset="1" stop-color="#2f3d5a"/></linearGradient>
+            <linearGradient id="u1z" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#151925" stop-opacity="0"/><stop offset="1" stop-color="#151925" stop-opacity=".95"/></linearGradient>
+            <filter id="u1b"><feGaussianBlur stdDeviation="1.6"/></filter>
+          </defs>
+          <g transform="translate(180,160) rotate(-6)">
+            <rect x="-92" y="-150" width="184" height="300" rx="26" fill="#0e1118"/>
+            <rect x="-84" y="-142" width="168" height="284" rx="20" fill="url(#u1d)"/>
+            <text x="-66" y="-108" font-family="Poppins,sans-serif" font-weight="700" font-size="15" fill="#fff">Moje záruky</text>
+            <g font-family="Poppins,sans-serif" font-size="11">
+              <rect x="-68" y="-94" width="136" height="38" rx="10" fill="#262c3b"/>
+              <text x="-58" y="-78" fill="#f3ede2">🧺 Pračka</text><text x="-58" y="-64" fill="#a3a9b8" font-size="9.5">záruka do 3/2028</text>
+              <rect x="22" y="-84" width="38" height="16" rx="8" fill="#2f9e63"/><text x="41" y="-72.5" fill="#fff" font-size="8.5" text-anchor="middle">2 roky</text>
+              <g filter="url(#u1b)">
+                <rect x="-68" y="-50" width="136" height="38" rx="10" fill="#262c3b"/>
+                <text x="-58" y="-34" fill="#f3ede2">📺 Televize</text><text x="-58" y="-20" fill="#a3a9b8" font-size="9.5">záruka do 11/2027</text>
+                <rect x="22" y="-40" width="38" height="16" rx="8" fill="#e8742a"/>
+                <rect x="-68" y="-6" width="136" height="38" rx="10" fill="#262c3b"/>
+                <text x="-58" y="10" fill="#f3ede2">🧾 Účtenka</text>
+              </g>
+            </g>
+            <rect x="-84" y="-142" width="168" height="284" rx="20" fill="url(#u1z)"/>
+          </g>
+          <path d="M60,150 L300,138 L306,240 L54,240 Z" fill="url(#u1k)"/>
+          <path d="M72,162 L290,151 L294,240 M66,240 L72,162" fill="none" stroke="#e8742a" stroke-width="2" stroke-dasharray="8 6" opacity=".9"/>
+          <path d="M60,150 L300,138" stroke="#4b5d84" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <h3>Nemůžeš najít faktury, účtenky, záruční listy?</h3>
+        <p class="vyresime">Vyřešíme… <span class="dovetek">a uděláme pořádek.</span></p>
+      </div>
+
+      <div class="upoutavka">
+        <svg viewBox="0 0 360 230" role="img" aria-label="Náznak připravované aplikace: fotoaparát mobilu zaměřený na strom a kostel s popiskem">
+          <defs>
+            <linearGradient id="u2n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3e8"/><stop offset="1" stop-color="#f3d9b5"/></linearGradient>
+            <linearGradient id="u2k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#323949"/><stop offset="1" stop-color="#232836"/></linearGradient>
+            <linearGradient id="u2z" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#151925" stop-opacity="0"/><stop offset="1" stop-color="#151925" stop-opacity=".9"/></linearGradient>
+            <clipPath id="u2c"><rect x="-84" y="-142" width="168" height="284" rx="20"/></clipPath>
+          </defs>
+          <g transform="translate(180,160) rotate(6)">
+            <rect x="-92" y="-150" width="184" height="300" rx="26" fill="#0e1118"/>
+            <g clip-path="url(#u2c)">
+              <rect x="-84" y="-142" width="168" height="284" fill="url(#u2n)"/>
+              <!-- kopec, kostel, lipa -->
+              <path d="M-90,-10 Q-30,-40 20,-18 T100,-30 L100,150 L-90,150 Z" fill="#7fae6a"/>
+              <g fill="#5c3c27" opacity=".85"><rect x="34" y="-70" width="18" height="52"/><path d="M30,-70 L43,-100 L56,-70 Z"/><rect x="41" y="-112" width="4" height="14"/><rect x="37" y="-108" width="12" height="3"/></g>
+              <rect x="-38" y="-46" width="9" height="40" fill="#5c3c27"/>
+              <circle cx="-34" cy="-62" r="30" fill="#3f7d3a"/><circle cx="-52" cy="-50" r="18" fill="#3f7d3a"/><circle cx="-16" cy="-48" r="19" fill="#4a8c44"/>
+              <!-- hledacek -->
+              <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+                <path d="M-72,-98 v-12 h12"/><path d="M4,-110 h12 v12"/><path d="M-72,-22 v12 h12"/><path d="M16,-22 v12 h-12"/>
+              </g>
+              <!-- popisek -->
+              <rect x="-70" y="-136" width="120" height="24" rx="12" fill="#1b1f2a" opacity=".88"/>
+              <text x="-10" y="-120" text-anchor="middle" font-family="Poppins,sans-serif" font-size="10.5" fill="#fff">Lípa · asi 300 let ✨</text>
+              <rect x="-84" y="-142" width="168" height="284" fill="url(#u2z)"/>
+            </g>
+          </g>
+          <path d="M58,140 L302,152 L306,240 L54,240 Z" fill="url(#u2k)"/>
+          <path d="M70,152 L290,163 L294,240 M66,240 L70,152" fill="none" stroke="#e8742a" stroke-width="2" stroke-dasharray="8 6" opacity=".9"/>
+          <path d="M58,140 L302,152" stroke="#3d4557" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <h3>Koukáš kolem sebe a chceš vědět, na co se díváš?</h3>
+        <p class="vyresime">Zařídíme… <span class="dovetek">a ukážeme ti i to, co se schovává za obzorem.</span></p>
+      </div>
+
+    </div>
+    <p class="pozvanka">Chceš vědět víc, případně se přidat k testování? Napiš na
+      <a href="mailto:aplikacedokapsy@gmail.com?subject=Testov%C3%A1n%C3%AD">aplikacedokapsy@gmail.com</a>.</p>
+    <p class="odmena">🎁 <b>Každý zapojený tester dostane po vydání aplikaci zcela zdarma – doživotně.</b>
+      <span>Tedy dokud bude aplikace existovat. A to plánujeme hodně, hodně dlouho.</span></p>
+  </section>
+
+  <section id="napad">
+    <div class="box">
+      <h2>Máš nápad na aplikaci?</h2>
+      <div class="steh"></div>
+      <p>Chybí ti v mobilu něco, co by ti ulehčilo den? Něco malého, praktického, co by mělo existovat a neexistuje?
+        Napiš mi. Nejlepší nápady vznikají z obyčejných každodenních trápení.</p>
+      <a class="tlacitko" href="mailto:aplikacedokapsy@gmail.com?subject=N%C3%A1pad%20na%20aplikaci">Napsat nápad</a>
+    </div>
+  </section>
+
+  <section id="zkus-to">
+    <div class="box tmavy">
+      <h2>Chceš to zkusit taky?</h2>
+      <div class="steh"></div>
+      <p>Neumíš programovat? Já taky ne. Stačí nápad, trpělivost a dobře zadaný úkol pro AI.
+        Sepsal jsem krátkou příručku <b>Vibecoding pro začátečníky</b> – jak začít, jak s AI mluvit a na co si dát pozor,
+        hlavně na bezpečnost. Uvnitř je hotový úvodní text, který jen zkopíruješ do nové konverzace s AI.</p>
+      <a class="tlacitko" href="vibecoding-pro-zacatecniky.pdf" download>Stáhnout příručku (PDF)</a>
+      <details>
+        <summary>Ukázat úvodní text pro AI</summary>
+<pre id="prompt">Ahoj! Nejsem programátor, ale chci si s tvou pomocí udělat vlastní aplikaci.
+Budeme pracovat spolu: já říkám, co chci, ty navrhuješ a programuješ.
+
+O MNĚ A PROJEKTU
+- Co chci vytvořit: [např. nákupní seznam, který sdílí celá rodina]
+- Na čem to poběží: [Android / iPhone / web / počítač]
+- Co mám k dispozici: [např. Windows PC, telefon Samsung]
+
+JAK SE MNOU MLUV
+- Piš česky, tykej mi a vysvětluj jednoduše, bez odborných zkratek.
+  Když odborné slovo musí padnout, vysvětli ho jednou větou.
+- Než začneš, zeptej se na to, co nevíš. Raději jedna otázka navíc
+  než hodina práce na něčem, co jsem nechtěl.
+- Když dáváš na výběr, doporuč jednu možnost a řekni proč.
+
+JAK BUDEME PRACOVAT
+1. Nejdřív krátký plán: co aplikace bude umět v první verzi (to nejmenší,
+   co dává smysl) a co přijde až později.
+2. Postupuj po malých krocích. Po každém kroku musí jít něco vyzkoušet.
+3. Posílej mi vždy kompletní soubory nebo hotovou instalaci, ne kousky
+   kódu, které bych musel sám vkládat.
+4. Když mám něco udělat já (kliknout, spustit, nainstalovat), napiš
+   přesný postup krok za krokem.
+5. Já to vyzkouším a napíšu, co funguje a co ne. Když něco nefunguje,
+   pošlu ti snímek obrazovky nebo chybovou hlášku.
+6. Každou funkční verzi očísluj (0.1, 0.2...) a napiš, co se změnilo,
+   ať se můžeme kdykoli vrátit zpátky.
+
+BEZPEČNOST NA PRVNÍM MÍSTĚ
+- Hesla, klíče a přístupové kódy nikdy nepiš do kódu, který se někam
+  nahrává, a připomeň mi, kam je bezpečně uložit.
+- Než spustíš nebo navrhneš něco, co maže, přepisuje nebo mění nastavení
+  počítače či telefonu, řekni mi to a počkej na souhlas.
+- Aplikace ať sbírá jen data, která opravdu potřebuje, a nic neposílá
+  ven bez důvodu.
+- Používej jen ověřené a rozšířené knihovny.
+
+POCTIVOST
+- Když si nejsi jistý nebo něco nejde, řekni to rovnou. Nic si nevymýšlej.
+- Když je můj nápad zbytečně složitý nebo riskantní, upozorni mě
+  a navrhni jednodušší cestu.
+
+Začni tím, že mi položíš otázky, které potřebuješ k sestavení plánu.</pre>
+        <button class="tlacitko svetle" type="button" id="kopirovat">Zkopírovat text</button>
+      </details>
+    </div>
+  </section>
+
+  <!-- Sekce o dobrovolných příspěvcích: až se živností (a jen na webu, ne v aplikaci). -->
+
+</main>
+
+<footer>
+  <div class="obal">
+    Vývojář: Aplikace do kapsy · Kontakt: <a href="mailto:aplikacedokapsy@gmail.com">aplikacedokapsy@gmail.com</a><br>
+    Google Play a Android jsou ochranné známky společnosti Google LLC.
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var b=document.getElementById('kopirovat'); if(!b) return;
+    b.addEventListener('click',function(){
+      var t=document.getElementById('prompt').textContent;
+      function hotovo(){ b.textContent='Zkopírováno ✓'; setTimeout(function(){ b.textContent='Zkopírovat text'; },2000); }
+      try{ navigator.clipboard.writeText(t).then(hotovo,function(){}); }catch(e){}
+    });
+  })();
+</script>
+</body>
+</html>
