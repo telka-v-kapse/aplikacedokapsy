@@ -49,6 +49,10 @@
   .stitek.test{background:rgba(232,116,42,.18);color:#ffb27a}
   .stitek.venku{background:rgba(76,175,80,.2);color:#8fdc93}
   .stitek.brzy{background:rgba(255,255,255,.1);color:#c9cdd6}
+  .karta ul.umi{margin:10px 0 16px;padding-left:20px;color:#c9cdd6;font-size:15px;line-height:1.55}
+  .karta ul.umi li{margin:3px 0}
+  .karta p.akce{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+  .karta .tlacitko.svetle{color:#fff;border-color:#fff}
   .karta.ceka{background:var(--tma2);border:2px dashed #3a4152;box-shadow:none}
   .ceka .ikona{width:64px;height:64px;border-radius:16px;flex:none;display:grid;place-items:center;background:#2f3546;font-size:30px}
   .upoutavky{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
@@ -112,16 +116,27 @@
     <h2>Aplikace</h2>
     <div class="steh"></div>
     <div class="karty">
-      <a class="karta" href="https://telkavkapse.cz/">
+      <div class="karta telka">
         <img src="obrazky/telka.png" alt="">
         <div>
           <span class="stitek venku">Na Google Play</span>
           <span class="stitek test">Novinky nejdřív u testerů</span>
           <h3>Telka v kapse</h3>
           <p class="prvotina">Moje prvotina. Pro Česko a Slovensko vždy zdarma.</p>
-          <p>Ovladač pro televize s Google TV a Android TV v mobilu – touchpad, psaní, hledání, zapnutí televize i ze spánku.</p>
+          <p>Ovladač pro televize s Google TV a Android TV v mobilu. Umí víc než šipky a hlasitost:</p>
+          <ul class="umi">
+            <li>Spojení, které drží – i když je mobil na Wi-Fi a televize na kabelu</li>
+            <li>Zapne televizi z mobilu, i ze spánku</li>
+            <li>Píše do televize text a vloží i dlouhé odkazy, hesla nebo kódy</li>
+            <li>Makra: jedno ťuknutí zapne televizi a pustí oblíbenou aplikaci</li>
+            <li>Bez reklam, bez účtu, bez sledování</li>
+          </ul>
+          <p class="akce">
+            <a class="tlacitko" href="https://play.google.com/store/apps/details?id=cz.telkavkapse">Stáhnout z Google Play</a>
+            <a class="tlacitko svetle" href="https://telkavkapse.cz/">Víc o Telce</a>
+          </p>
         </div>
-      </a>
+      </div>
     </div>
   </section>
 
