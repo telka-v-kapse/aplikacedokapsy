@@ -316,7 +316,8 @@ Začni tím, že mi položíš otázky, které potřebuješ k sestavení plánu.
     b.addEventListener('click',function(){
       var t=document.getElementById('prompt').textContent;
       function hotovo(){ b.textContent='Zkopírováno ✓'; setTimeout(function(){ b.textContent='Zkopírovat text'; },2000); }
-      try{ navigator.clipboard.writeText(t).then(hotovo,function(){}); }catch(e){}
+      function nejde(){ var r=document.createRange(); r.selectNodeContents(document.getElementById('prompt')); var x=window.getSelection(); x.removeAllRanges(); x.addRange(r); b.textContent='Označeno – zkopíruj ručně'; setTimeout(function(){ b.textContent='Zkopírovat text'; },3000); }
+      try{ navigator.clipboard.writeText(t).then(hotovo,nejde); }catch(e){ nejde(); }
     });
   })();
 </script>
