@@ -1320,7 +1320,10 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
   function pushAction(a, src) { actionQueue.push({ a, src }); }
 
   // ---- klavesnice ----
+  // Firefox: pismena, mezera, ' a / spousti "rychle hledani" a pisou text do stranky; v hre to vypnout
+  const isEditable = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   addEventListener('keydown', (e) => {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !isEditable(e.target) && (e.key.length === 1 || e.code === 'Space')) e.preventDefault();
     if (e.repeat) {
       if (I.menuOpen) navKey(e, true);
       return;
@@ -1342,6 +1345,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
     }
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
+  addEventListener('keypress', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey && !isEditable(e.target)) e.preventDefault(); });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   function navKey(e, rep) {
@@ -5154,7 +5158,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Hillclimb na <b>Zámeckém kopci</b>',
-    sub: () => 'Závody do vrchu. Trať: Zámecký kopec, 2,06 km / +108 m (prozatím, verze 68).',
+    sub: () => 'Závody do vrchu. Trať: Zámecký kopec, 2,06 km / +108 m (prozatím, verze 69).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Vozidlo', val: () => vehicle().name, fn: () => menu.go(scr.cats, true) },
@@ -5442,7 +5446,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 68 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 69 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
@@ -5467,8 +5471,10 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
 
   // ---------- fyzika a pravidla ----------
   const DT = 1 / 120;
+  const pose0 = { x: 0, y: 0, z: 0, psi: 0 };
   function simulate() {
     const s = I.state;
+    pose0.x = car.x; pose0.y = car.y; pose0.z = car.z; pose0.psi = car.psi;
     if (state === 'countdown') {
       car.u = 0; car.v = 0; car.r = 0;
       car.step(DT, { steer: s.steer, throttle: 0, brake: 0, handbrake: false, analog: s.analog });
@@ -5594,8 +5600,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     tmpB.set(car.x + dx * (4 + spd * 0.06), car.y + (def.type === 'truck' ? 2.2 : 1.0), car.z + dz * (4 + spd * 0.06));
     if (camSnap) camLook.copy(tmpB); else camLook.lerp(tmpB, 1 - Math.exp(-dt * 12));
     c.position.copy(camPos);
-    shake = (car.surf !== 'asphalt' ? 0.05 : 0.008) * Math.min(1, spd / 25) + car.hit * 0.25;
-    c.position.x += (Math.random() - 0.5) * shake; c.position.y += (Math.random() - 0.5) * shake;
+    // chvění kamery: plynulý šum (ne náhodné cukání každý snímek, to třepalo obraz za autem); na asfaltu jen při nárazu
+    shake = (car.surf !== 'asphalt' ? 0.03 : 0) * Math.min(1, spd / 25) + car.hit * 0.25;
+    if (shake > 0) { const tt = performance.now() / 1000; c.position.x += shake * 0.5 * (Math.sin(tt * 37) + 0.7 * Math.sin(tt * 53 + 1.3)); c.position.y += shake * 0.5 * (Math.sin(tt * 43 + 0.6) + 0.7 * Math.sin(tt * 67 + 2.1)); }
     c.lookAt(camLook);
     c.fov = lerp(c.fov, Math.min(98, (62 + Math.min(near ? 5 : 18, spd * (near ? 0.06 : 0.18))) * fovK()), Math.min(1, dt * 3)); c.updateProjectionMatrix();
     camSnap = false;
@@ -5754,11 +5761,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   }
 
   // ---------- smycka ----------
-  let fpsAcc = 0, fpsN = 0, slowT = 0;
+  let fpsAcc = 0, fpsN = 0, slowT = 0, sdt = 0, fpsLow = 0, fpsHigh = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = (now - last) / 1000; last = now;
     if (!isFinite(dt) || dt <= 0) dt = 1 / 60;
+    // vyhlazeni casu snimku (Firefox ma zasekavy casovac rAF): fyzika a kamera dostanou klidny krok
+    if (dt < 0.1) { if (!(sdt > 0)) sdt = dt; else if (dt > sdt * 0.5 && dt < sdt * 2) sdt += (dt - sdt) * 0.15; else sdt = dt; }
     if (state === 'run') DV.runlog.frame(dt * 1000, tRun);
     if (dt > 0.1) dt = 0.1;
     I.poll(dt);
@@ -5779,7 +5788,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     if (state === 'finish') drawFlag();
     else if (!el.flagC.classList.contains('hide')) el.flagC.classList.add('hide');
     if (state === 'countdown' || state === 'run' || state === 'finish') {
-      acc += dt;
+      acc += sdt > 0 && dt < 0.1 ? sdt : dt;
       let steps = 0;
       while (acc >= DT && steps < 12) { simulate(); acc -= DT; steps++; }
       if (steps >= 12) acc = 0;
@@ -5799,9 +5808,18 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       // volne tocici se auto v menu: nic nepocitat
     }
     if (state !== 'loading') {
+      // interpolace mezi fyzikalnimi kroky (120 Hz) podle zbytku casu: plynuly pohyb pri libovolne obnovovaci frekvenci
+      const sx = car.x, sy = car.y, sz = car.z, sp = car.psi;
+      const live = state === 'run' || state === 'countdown' || state === 'finish';
+      if (live && Math.hypot(sx - pose0.x, sz - pose0.z) < 3) {
+        const al = Math.min(1, Math.max(0, acc / DT));
+        car.x = pose0.x + (sx - pose0.x) * al; car.y = pose0.y + (sy - pose0.y) * al; car.z = pose0.z + (sz - pose0.z) * al;
+        car.psi = pose0.psi + DV.wrapAngle(sp - pose0.psi) * al;
+      }
       world.updateCarMesh(car, dt, I.state.brake > 0.05 || state === 'finish');
       updateGhost();
-      updateCamera(dt);
+      updateCamera(sdt > 0 && dt < 0.1 ? sdt : dt);
+      car.x = sx; car.y = sy; car.z = sz; car.psi = sp;
       world.followLight(car.x, car.y, car.z);
       world.render();
       if (state === 'run' || state === 'countdown' || state === 'finish') hud(dt);
@@ -5811,7 +5829,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     fpsAcc += dt; fpsN++;
     if (fpsAcc > 1.5) {
       const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
-      if (fps < (DV.isTouchDevice ? 42 : 30) && (DV.dprScale || 1) > 0.5) { DV.dprScale = (DV.dprScale || 1) * 0.85; resize(); }
+      // adaptivni rozliseni: jen za jizdy, snizi az po dvou slabych oknech a pri dobrem vykonu se zase vrati (drive zustalo rozmazane navzdy)
+      const lowT = DV.isTouchDevice ? 42 : 30, sc = DV.dprScale || 1;
+      if (state === 'run') {
+        if (fps < lowT) { fpsLow++; fpsHigh = 0; } else if (fps > lowT * 1.8) { fpsHigh++; fpsLow = 0; } else { fpsLow = 0; fpsHigh = 0; }
+        if (fpsLow >= 2 && sc > 0.5) { DV.dprScale = sc * 0.85; fpsLow = 0; resize(); }
+        else if (fpsHigh >= 4 && sc < 1) { DV.dprScale = Math.min(1, sc * 1.15); fpsHigh = 0; resize(); }
+      } else { fpsLow = 0; fpsHigh = 0; }
     }
   }
 
