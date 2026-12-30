@@ -5594,7 +5594,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
       const hasBar = side > 0 ? T_.barR[edgeIdx] : T_.barL[edgeIdx];
       const limit = hasBar ? T_.HW + 1.55 : T_.HW + 6;
       const over = Math.abs(nr.lat) + hl - limit;
-      this.hitNow = 0;
+      this.hitNow = 0; this.impactVn = 0;
       if (over > 0 && this.s > 0.5 && this.s < T_.LEN - 0.5) {
         const rdx = -nr.dirz, rdz = nr.dirx; // vpravo od trate
         const inx = -side * rdx, inz = -side * rdz; // dovnitr
@@ -5614,6 +5614,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
           vx -= dvt * tx; vz -= dvt * tz;
           this.u = vx * cp2 + vz * sp2;
           this.v = -vx * sp2 + vz * cp2;
+          this.impactVn = Math.max(this.impactVn || 0, -vn);
           this.hitNow = Math.min(1, -vn / 15);
           this.hit = Math.max(this.hit, this.hitNow);
           // odstrceni predku od steny: nos mirici do steny se otoci pryc
@@ -6526,6 +6527,54 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
       }
     });
   };
+})(window.DV);
+
+'use strict';
+// Mistni statistiky (jen v tomto prohlizeci): jizdy, dokonceni, havarie, kilometry, rekordy aut a mapa havarii.
+(function (DV) {
+  const BIN = 20; // delka useku pro mapu havarii (m)
+  const blank = () => ({ runs: 0, fin: 0, crash: 0, km: 0, sec: 0, cars: {}, map: [] });
+  let D = Object.assign(blank(), DV.store.get('stats', {}));
+  const car0 = () => ({ runs: 0, fin: 0, crash: 0, vmax: 0, avg: 0, g: 0, km: 0 });
+  const carOf = (id) => D.cars[id] || (D.cars[id] = Object.assign(car0(), {}));
+  let dirty = false, saveT = 0;
+  const save = () => { dirty = false; DV.store.set('stats', D); };
+  const mark = () => { dirty = true; };
+  const ST = (DV.stats = {
+    data: () => D,
+    car: (id) => D.cars[id] || car0(),
+    // pri jizde: rychlost a ujeta vzdalenost
+    frame(id, dt, u) {
+      const c = carOf(id), v = Math.abs(u) * 3.6, d = Math.abs(u) * dt / 1000;
+      if (v > c.vmax) c.vmax = v;
+      c.km += d; D.km += d; D.sec += dt;
+      saveT += dt; if (saveT > 20) { saveT = 0; save(); }
+    },
+    // narazy: vn = rychlost kolme do steny (m/s); pro 'havarii' staci ~8 m/s
+    crash(id, s, vn) {
+      const c = carOf(id);
+      c.crash++; D.crash++;
+      const g = vn * vn / (2 * 1.0) / 9.81; // odhad: deformacni draha ~1 m
+      if (g > c.g) c.g = g;
+      const b = Math.max(0, Math.floor(s / BIN));
+      while (D.map.length <= b) D.map.push(0);
+      D.map[b]++;
+      mark(); save();
+    },
+    // konec jizdy: status 'dokonceno' / 'preruseno'; avg = prumerna rychlost km/h (jen cista jizda od startu)
+    end(id, finished, avg) {
+      const c = carOf(id);
+      c.runs++; D.runs++;
+      if (finished) { c.fin++; D.fin++; }
+      if (avg && avg > c.avg) c.avg = avg;
+      save();
+    },
+    reset() { D = blank(); save(); },
+    favourite() { let b = null, n = 0; for (const k in D.cars) if (D.cars[k].runs > n) { n = D.cars[k].runs; b = k; } return b; },
+    bin: BIN,
+  });
+  window.addEventListener('pagehide', () => { if (dirty || saveT > 0) save(); });
+  window.addEventListener('beforeunload', () => { if (dirty || saveT > 0) save(); });
 })(window.DV);
 
 'use strict';
@@ -9684,6 +9733,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   let world, car, menu, state = 'loading';
   let lightsHideAt = 0, tRunLights = 0, tOut = 4.6, flagT0 = 0;
   let practice = false;
+  let statRun = false, crashCool = 0;
   let tRun = 0, crossed = false, cdT = 0, cdN = 4, finishedAt = 0, usedRecover = false;
   let acc = 0, last = 0, simT = 0;
   let splitsDone = [], best = null, trace = [], traceT = 0, ghostTrace = null, ghostBest = null;
@@ -9780,6 +9830,16 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       const r = h('div', 'stat'); r.appendChild(h('span', '', n));
       const b = h('i'); const bb = h('b'); bb.style.width = Math.round(f * 100) + '%'; b.appendChild(bb); r.appendChild(b); r.appendChild(h('span', 'num', t)); p.appendChild(r);
     }
+    { const c = DV.stats.car(v.id);
+      p.appendChild(h('h3', '', 'Moje jízdy s tímto autem'));
+      if (!c.runs && !c.crash && !c.vmax) p.appendChild(h('p', '', 'Zatím žádná jízda.'));
+      else {
+        const u = settings.units === 'mph' ? ['mph', 0.621371] : ['km/h', 1];
+        p.appendChild(h('p', 'num', 'Jízd: ' + c.runs + ' (dokončeno ' + c.fin + ') · havárií: ' + c.crash));
+        p.appendChild(h('p', 'num', 'Nejvyšší rychlost: ' + (c.vmax ? Math.round(c.vmax * u[1]) + ' ' + u[0] : '–') + ' · nejvyšší průměr: ' + (c.avg ? (c.avg * u[1]).toFixed(1) + ' ' + u[0] : '–')));
+        p.appendChild(h('p', 'num', 'Největší náraz: ' + (c.g ? c.g.toFixed(1) + ' G (odhad)' : '–') + ' · najeto: ' + c.km.toFixed(1) + ' km'));
+      }
+    }
     if (DV.isTouchDevice) { const b = h('div', 'it go big', 'Vybrat toto vozidlo'); b.addEventListener('click', () => { settings.vehicle = v.id; saveSettings(); setVehicle(); menu.pop(); menu.pop(); }); p.appendChild(b); }
     return p;
   }
@@ -9798,7 +9858,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 88).',
+    sub: () => 'Závody v prohlížeči (verze 89).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -9806,6 +9866,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       { t: 'btn', label: 'Nastavení', fn: () => menu.go(scr.settings, true) },
       { t: 'btn', label: 'Ovládání', fn: () => menu.go(scr.controls, true) },
       { t: 'btn', label: 'Záznamy jízd', val: () => (DV.runlog.runs.length || ''), fn: () => menu.go(scr.logs, true) },
+      { t: 'btn', label: 'Moje statistiky', val: () => (DV.stats.data().runs || ''), fn: () => { statDel = false; menu.go(scr.stats, true); } },
       { t: 'btn', label: 'Celá obrazovka', fn: toggleFullscreen },
       ...(canInstall() ? [{ t: 'btn', label: 'Nainstalovat na plochu', fn: doInstall }] : []),
       { t: 'btn', label: 'O hře', fn: () => menu.go(scr.about, true) },
@@ -10075,6 +10136,47 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       return p;
     },
   };
+  let statDel = false;
+  scr.stats = {
+    id: 'stats', title: 'Moje statistiky', sub: () => 'Jen z tohoto prohlížeče a telefonu. Přetížení při nárazu je odhad.',
+    items: () => {
+      const D = DV.stats.data(), fav = DV.stats.favourite(), fv = fav ? DV.vehicles.find((v) => v.id === fav) : null;
+      const km = settings.units === 'mph' ? [D.km * 0.621371, 'mi'] : [D.km, 'km'];
+      const hh = Math.floor(D.sec / 3600), mm = Math.floor(D.sec % 3600 / 60);
+      const row = (label, val) => ({ t: 'btn', label, val, fn: () => {} });
+      let best = null, bv = 0, bg = null, bgv = 0, ba = null, bav = 0;
+      for (const k in D.cars) { const c = D.cars[k]; if (c.vmax > bv) { bv = c.vmax; best = k; } if (c.g > bgv) { bgv = c.g; bg = k; } if (c.avg > bav) { bav = c.avg; ba = k; } }
+      const nm = (id) => { const v = DV.vehicles.find((x) => x.id === id); return v ? v.name : ''; };
+      const sp = settings.units === 'mph' ? [0.621371, 'mph'] : [1, 'km/h'];
+      return [
+        row('Jízd celkem', D.runs + ''), row('Dokončených', D.fin + (D.runs ? ' (' + Math.round(D.fin / D.runs * 100) + ' %)' : '')), row('Havárií', D.crash + ''),
+        row('Najeto', km[0].toFixed(1) + ' ' + km[1]), row('Čas za volantem', hh + ' h ' + mm + ' min'),
+        row('Nejoblíbenější auto', fv ? fv.name : '–'),
+        row('Nejvyšší rychlost', best ? Math.round(bv * sp[0]) + ' ' + sp[1] + ' · ' + nm(best) : '–'),
+        row('Nejvyšší průměr', ba ? (bav * sp[0]).toFixed(1) + ' ' + sp[1] + ' · ' + nm(ba) : '–'),
+        row('Největší náraz', bg ? bgv.toFixed(1) + ' G · ' + nm(bg) : '–'),
+        { t: 'btn', label: statDel ? 'Opravdu smazat? Potvrdit' : 'Smazat statistiky', fn: () => { if (statDel) { DV.stats.reset(); statDel = false; DV.toast('Statistiky smazány'); } else statDel = true; menu.render(true); } },
+        { t: 'btn', label: 'Zpět', fn: () => menu.pop() },
+      ];
+    },
+    panel: () => {
+      const D = DV.stats.data(), p = h('div', 'panel');
+      p.appendChild(h('h3', '', 'Kde se nejvíc bourá'));
+      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 260; cv.style.cssText = 'width:100%;border-radius:8px;background:rgba(255,255,255,.04)';
+      p.appendChild(cv);
+      const g = cv.getContext('2d'), N = 200, pts = [];
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i <= N; i++) { const q = T.pointAt(T.LEN * i / N); pts.push(q); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+      const k = Math.min(290 / (x1 - x0 || 1), 230 / (z1 - z0 || 1)), ox = 160 - (x0 + x1) / 2 * k, oz = 130 - (z0 + z1) / 2 * k;
+      const X = (q) => q.x * k + ox, Y = (q) => q.z * k + oz;
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(X(q), Y(q)) : g.moveTo(X(q), Y(q)))); g.stroke();
+      const mx = Math.max(1, ...D.map);
+      D.map.forEach((n, b) => { if (!n) return; const q = T.pointAt(Math.min(T.LEN, (b + 0.5) * DV.stats.bin)); g.fillStyle = 'rgba(255,70,50,' + (0.35 + 0.6 * n / mx) + ')'; g.beginPath(); g.arc(X(q), Y(q), 4 + 8 * n / mx, 0, 6.3); g.fill(); });
+      const top = D.map.map((n, b) => [n, b]).filter((a) => a[0]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+      p.appendChild(h('p', '', top.length ? 'Nejvíc nárazů: ' + top.map(([n, b]) => 'u ' + Math.round(b * DV.stats.bin) + ' m (' + n + '×)').join(', ') : 'Zatím žádné havárie. Metr trati je od startu.'));
+      return p;
+    },
+  };
   scr.about = {
     id: 'abt', title: 'O hře',
     items: () => [
@@ -10150,6 +10252,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   }
   function gotoMenu() {
     DV.runlog.end('preruseno'); DV.video.cancel();
+    if (statRun && tRun > 2) DV.stats.end(settings.vehicle, false, 0);
+    statRun = false;
     state = 'menu';
     I.menuOpen = true;
     car.setVehicle(vehicle()); car.reset(1.5);
@@ -10171,7 +10275,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 88 });
+    if (statRun && tRun > 2) DV.stats.end(settings.vehicle, false, 0);
+    statRun = false; crashCool = 0;
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 89 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
@@ -10189,7 +10295,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         car.gear = g; car.rpm = Math.max(900, (v0 / car.rw) * d.gears[g - 1] * d.final * 30 / Math.PI);
       }
       ghostTrace = null; world.setGhostCar(null);
-      state = 'run'; crossed = true; tRun = 0; cdN = -1; usedRecover = true; lightsHideAt = 0; el.hLights.classList.add('hide'); camSnap = true;
+      statRun = true; state = 'run'; crossed = true; tRun = 0; cdN = -1; usedRecover = true; lightsHideAt = 0; el.hLights.classList.add('hide'); camSnap = true;
       el.hBest.innerHTML = 'Trénink od <b>' + settings.pracS + ' m</b> · čas se neukládá';
       if (DV.runlog.cur) { DV.runlog.cur.meta.practiceS = settings.pracS; DV.runlog.cur.meta.practiceV = settings.pracV | 0; }
     }
@@ -10227,6 +10333,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     car.step(DT, inp);
     if (car.hitNow > 0.02 && !simulate._hitPrev) { A.thud(car.hitNow); I.rumble(1, 0.9, 200); }
     simulate._hitPrev = car.hitNow > 0.02;
+    crashCool -= DT;
+    if (state === 'run' && crossed && car.impactVn >= 8 && crashCool <= 0) { DV.stats.crash(settings.vehicle, car.s, car.impactVn); crashCool = 2; }
     if (state === 'finish') return;
     if (state === 'run' && crossed) {
       // zaseknuti (u zdi / v trave): po chvili automaticky zpet na silnici
@@ -10236,9 +10344,10 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       if (car.stuckT > 2.5) { DV.runlog.event('navrat'); car.recover(); usedRecover = true; DV.toast('Zaseknuto: zpět na silnici (čas se neukládá)'); }
     }
     if (!crossed) {
-      if (car.s >= T.START_S && prevS < T.START_S) { crossed = true; tRun = DT * (car.s - T.START_S) / Math.max(1e-6, car.s - prevS); }
+      if (car.s >= T.START_S && prevS < T.START_S) { crossed = true; statRun = true; tRun = DT * (car.s - T.START_S) / Math.max(1e-6, car.s - prevS); }
     } else {
       tRun += DT;
+      DV.stats.frame(settings.vehicle, DT, car.u);
       vmax = Math.max(vmax, car.u);
       for (let i = 0; i < SPLITS.length; i++) {
         if (splitsDone[i] == null && car.s >= SPLITS[i]) {
@@ -10264,6 +10373,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     A.beep(880, 0.35, 0.3, 'square'); setTimeout(() => A.beep(1320, 0.5, 0.3, 'square'), 200);
     const b = loadBest(settings.vehicle);
     const rec = !usedRecover && (!b || t < b.t);
+    DV.stats.end(settings.vehicle, true, !practice && !usedRecover ? (T.FINISH_S - T.START_S) / t * 3.6 : 0); statRun = false;
     DV.runlog.event('cil'); DV.runlog.sample(tRun, car, { throttle: 0, brake: 0.8, steer: 0, handbrake: false }); DV.runlog.end(usedRecover ? 'dokonceno_s_navratem' : 'dokonceno', t);
     result = { t, splits: splitsDone.slice(), vmax, practice, record: rec && !practice, recovered: usedRecover, best: b ? b.t : null, diff: b ? t - b.t : null };
     if (rec) {
