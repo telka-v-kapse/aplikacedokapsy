@@ -1,7 +1,7 @@
 {
- "name": "Hillclimb na Zámeckém kopci",
- "short_name": "Hillclimb",
- "description": "Závod do vrchu na Zámeckém kopci v prohlížeči",
+ "name": "Zajezdi.si",
+ "short_name": "Zajezdi.si",
+ "description": "Závody v prohlížeči",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",

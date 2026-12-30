@@ -2,8 +2,8 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<title>Hillclimb na Zámeckém kopci</title>
-<meta name="claude:search" content="Hillclimb na Zámeckém kopci: závodní hra do vrchu v prohlížeči. dvanáct tříd vozidel od přední náhonu po formuli a tahač, skutečná trať 2,06 km s převýšením 108 m (Zámecký kopec u Náměště nad Oslavou), stopky, mezičasy a duch nejlepší jízdy. Ovládání klávesnicí, gamepadem (i v menu), dotykem a náklonem telefonu.">
+<title>Zajezdi.si</title>
+<meta name="claude:search" content="Zajezdi.si: závodní hra v prohlížeči. První trať: Hillclimb na Zámeckém kopci. dvanáct tříd vozidel od přední náhonu po formuli a tahač, skutečná trať 2,06 km s převýšením 108 m (Zámecký kopec u Náměště nad Oslavou), stopky, mezičasy a duch nejlepší jízdy. Ovládání klávesnicí, gamepadem (i v menu), dotykem a náklonem telefonu.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f13">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hillclimb">
+<meta name="apple-mobile-web-app-title" content="Zajezdi.si">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>html,body{margin:0;height:100%;background:#0d0f13;color:#f2f4f7;font-family:system-ui,sans-serif}</style>
 </head>
@@ -30,7 +30,7 @@
 <div id="menu" class="hide"></div>
 <div id="hints" class="hide"></div>
 <div id="toast"><span></span></div>
-<div id="load"><h1>Hillclimb na <b>Zámeckém kopci</b></h1><div class="bar"><i id="loadBar"></i></div><p id="loadMsg">Načítám…</p><p id="loadTip"></p></div>
+<div id="load"><h1>Zajezdi<b>.si</b></h1><div class="bar"><i id="loadBar"></i></div><p id="loadMsg">Načítám…</p><p id="loadTip"></p></div>
 <style>
 :root{--bg:#0d0f13;--p:rgba(14,17,22,.82);--ln:rgba(255,255,255,.12);--ac:#ffc928;--tx:#f2f4f7;--mu:#9aa3b0;--ok:#4cd07d;--bad:#ff5a4d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--tx);f
 #load h1 b{color:var(--ac)}
 #load .bar{width:min(380px,70vw);height:6px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
 #load .bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
-#load p{margin:0;color:var(--mu)}#load #loadTip{max-width:min(520px,84vw);text-align:center;font-size:14px;color:var(--tx);opacity:.8;margin-top:10px}#load h1::after{content:'Zajezdi.si · prozatím';display:block;margin-top:6px;font-size:13px;letter-spacing:.14em;font-weight:500;color:var(--mu);text-transform:uppercase}
+#load p{margin:0;color:var(--mu)}#load #loadTip{max-width:min(520px,84vw);text-align:center;font-size:14px;color:var(--tx);opacity:.8;margin-top:10px}#load h1::after{content:'Závody v prohlížeči';display:block;margin-top:6px;font-size:13px;letter-spacing:.14em;font-weight:500;color:var(--mu);text-transform:uppercase}
 
 /* menu */
 #menu{position:fixed;inset:0;display:flex;align-items:stretch;justify-content:flex-start;padding:max(18px,3vh) max(18px,4vw) 96px;gap:22px;z-index:20;background:linear-gradient(90deg,rgba(6,8,12,.86) 0,rgba(6,8,12,.55) 42%,rgba(6,8,12,0) 75%);overflow:auto;touch-action:pan-y}
@@ -220,6 +220,9 @@ claude-header{--claude-background:rgba(14,17,22,.75);--claude-color:#f2f4f7}
  #hud.tm .spd{font-size:clamp(40px,12vw,56px)}
  #hud.tm.ana .br .gauge{width:min(170px,40vw);margin:0}
 }
+
+/* naklon: brzda vlevo, stejne velka jako plyn */
+#touch.tilt .tb.tbk{right:auto;left:max(12px,2.5vw);bottom:max(10px,3vh);width:clamp(72px,22vh,112px);height:clamp(100px,36vh,170px);font-size:11px}
 
 </style>
 <script>/**
@@ -1387,6 +1390,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
     let raw;
     if (ang === 90) raw = e.beta; else if (ang === 270 || ang === -90) raw = -e.beta; else raw = e.gamma;
     if (raw == null) return;
+    I.tilt.seen = true;
     if (I.tilt.zero == null) I.tilt.zero = raw;
     I.tilt.val = clamp((raw - I.tilt.zero) / 30, -1, 1);
   }
@@ -1397,12 +1401,24 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
         if (r !== 'granted') return false;
       }
       if (!I.tilt.on) addEventListener('deviceorientation', onTilt);
-      I.tilt.on = true; I.tilt.zero = null;
+      I.tilt.on = true; I.tilt.zero = null; I.tilt.seen = false;
+      setTimeout(() => { if (I.tilt.on && !I.tilt.seen && DV.toast) DV.toast('Telefon neposílá data náklonu. Zkontroluj, že stránka smí používat pohybové senzory.'); }, 2500);
       return true;
     } catch (e) { return false; }
   };
   I.disableTilt = function () { removeEventListener('deviceorientation', onTilt); I.tilt.on = false; I.tilt.val = 0; };
   I.calibrateTilt = function () { I.tilt.zero = null; };
+  // po restartu hry je v nastaveni ulozen naklon, ale snimani se samo nezapnulo (proto "jednou jo, jednou ne"); iOS chce kliknuti
+  I.resumeTilt = function () {
+    if (I.cfg.touchMode !== 'tilt' || I.tilt.on) return;
+    I.enableTilt().then((ok) => {
+      if (!ok && !I.tilt._wait) {
+        I.tilt._wait = true;
+        const go = () => { removeEventListener('pointerdown', go, true); I.tilt._wait = false; I.enableTilt(); };
+        addEventListener('pointerdown', go, true);
+      }
+    });
+  };
 
 
   // ---- triggery gamepadu: kalibrace (zacatek/konec chodu), krivka a zivy nahled ----
@@ -3949,6 +3965,18 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     updateCarMesh(car, dt, brake) {
       const m = this.carMesh;
       if (!m) return;
+      // kontaktni stin pod autem (na telefonu bez stinovych map auto jinak "pluje" nad silnici)
+      if (!m.userData.blob) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+        const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 4, 32, 32, 31);
+        gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(cv);
+        const bm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: true }));
+        bm.rotation.x = -Math.PI / 2; bm.renderOrder = 2; bm.frustumCulled = false; bm.castShadow = false; bm.receiveShadow = false;
+        const B = car.def.body; bm.scale.set(B.l * 1.18, B.w * 1.35, 1); bm.position.set(0, 0.03, 0);
+        m.userData.blob = bm; m.add(bm);
+      }
       m.position.set(car.x, car.y, car.z);
       m.rotation.set(-car.bodyRoll, -car.psi, car.bodyPitch);
       this.wheelAng += (car.u / car.rw) * dt;
@@ -5157,10 +5185,11 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   const scr = {};
   scr.main = {
     id: 'main',
-    titleHtml: 'Hillclimb na <b>Zámeckém kopci</b>',
-    sub: () => 'Závody do vrchu. Trať: Zámecký kopec, 2,06 km / +108 m (prozatím, verze 69).',
+    titleHtml: 'Zajezdi<b>.si</b>',
+    sub: () => 'Závody v prohlížeči (verze 71).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
+      { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
       { t: 'btn', label: 'Vozidlo', val: () => vehicle().name, fn: () => menu.go(scr.cats, true) },
       { t: 'btn', label: 'Nastavení', fn: () => menu.go(scr.settings, true) },
       { t: 'btn', label: 'Ovládání', fn: () => menu.go(scr.controls, true) },
@@ -5172,6 +5201,16 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ],
     back: () => { /* hlavni menu nema zpet */ },
     clear: false,
+  };
+  DV.TRACKS = [{ id: 'zamecky-kopec', name: 'Hillclimb na Zámeckém kopci', place: 'Náměšť nad Oslavou', len: '2,06 km', climb: '+108 m', desc: 'Závod do vrchu po silnici na Zámeckém kopci. Úzká silnice mezi lesem a loukou, dlouhé rovinky i ostré zatáčky. Prozatímní název.' }];
+  scr.tracks = {
+    id: 'trk', title: 'Trať', sub: 'Vyber trať. Další přibudou časem.', clear: true,
+    items: () => [
+      ...DV.TRACKS.map((t) => ({ t: 'btn', label: t.name, val: t.len + ' · ' + t.climb, trk: t, fn: () => menu.pop() })),
+      { t: 'info', label: 'Další tratě: připravujeme.' },
+    ],
+    panel: (it) => { if (!it || !it.trk) return null; const p = h('div', 'panel'); p.appendChild(h('h3', '', it.trk.name)); p.appendChild(h('p', '', it.trk.place + ' · ' + it.trk.len + ' · převýšení ' + it.trk.climb)); p.appendChild(h('p', '', it.trk.desc)); return p; },
+    back: () => menu.pop(),
   };
   let curCat = (vehicle() && vehicle().cat) || DV.categories[0].id;
   scr.cats = {
@@ -5358,7 +5397,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.about = {
     id: 'abt', title: 'O hře',
     items: () => [
-      { t: 'info', label: 'Hillclimb na Zámeckém kopci (prozatímní název): závodní hra do vrchu v prohlížeči. Trať vede po silnici na Zámeckém kopci u Náměště nad Oslavou. Terén, silnice a budovy vycházejí z veřejných dat; hra je zjednodušená a nikdy nenahradí skutečnou jízdu.' },
+      { t: 'info', label: 'Zajezdi.si: závodní hra v prohlížeči. První trať Hillclimb na Zámeckém kopci (prozatímní název) vede po silnici na Zámeckém kopci u Náměště nad Oslavou. Terén, silnice a budovy vycházejí z veřejných dat; hra je zjednodušená a nikdy nenahradí skutečnou jízdu.' },
       { t: 'info', label: 'Zdroje dat: © ČÚZK (výškopis DMR 5G, ortofoto), © přispěvatelé OpenStreetMap (ODbL), textury a prostředí Poly Haven (CC0), modely stromů a dalších objektů Quaternius (CC0) a vlastní modely.' },
       { t: 'info', label: 'Jde o nezávislou hru. Není to oficiální hra žádného pořadatele závodu, vozidla jsou smyšlená a nesouvisí s žádnou skutečnou značkou ani modelem.' },
       { t: 'info', label: 'Bezpečnost: tohle je hra. Na veřejných komunikacích se jezdí podle pravidel silničního provozu.' },
@@ -5435,9 +5474,10 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     menu.show(true);
     menu.clear();
     menu.go(settings.styleDone ? scr.main : scr.style, false);
+    I.resumeTilt();
   }
   function startRun() {
-    state = 'countdown';
+    state = 'countdown'; I.calibrateTilt();
     menu.show(false);
     car.setVehicle(vehicle()); car.assist = settings.assist; car.helpOn = settings.autoHelp !== false; car.autoShift = !settings.manual;
     car.reset(1.5);
@@ -5446,7 +5486,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 69 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 71 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
@@ -5582,8 +5622,10 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       return;
     }
     const near = mode === 0;
-    const dist = (near ? 2.5 + def.body.l * 0.55 : 10.5) * (def.type === 'truck' ? 1.5 : 1) + spd * (near ? 0 : 0.02);
-    const hgt = (near ? 1.35 + def.body.h * 0.12 : 3.4) * (def.type === 'truck' ? 1.8 : 1) + spd * 0.003;
+    // kamera dál a výš než dřív: auto je k silnici menší a je vidět kontakt s vozovkou (dřív to působilo jako vznášedlo)
+    let dist = (near ? 4.0 + def.body.l * 0.8 : 13.5) * (def.type === 'truck' ? 1.5 : 1) + spd * (near ? 0.01 : 0.025);
+    dist = Math.min(dist, 3.4 + Math.max(0, car.s) * 1.0);   // na startu za autem konci silnice: kamera se postupne oddaluje
+    const hgt = (near ? 1.9 + def.body.h * 0.25 : 4.2) * (def.type === 'truck' ? 1.8 : 1) + spd * 0.004;
     // smer kamery: smes natoceni auta a smeru pohybu
     const cv = Math.cos(car.psi), sv = Math.sin(car.psi);
     const vx = cv * car.u - sv * car.v, vz = sv * car.u + cv * car.v;
