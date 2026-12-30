@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zajezdi.si</title>
-<meta name="claude:search" content="Zajezdi.si: závodní hra v prohlížeči. První trať: Hillclimb na Zámeckém kopci. dvanáct tříd vozidel od přední náhonu po formuli a tahač, skutečná trať 2,06 km s převýšením 108 m (Zámecký kopec u Náměště nad Oslavou), stopky, mezičasy a duch nejlepší jízdy. Ovládání klávesnicí, gamepadem (i v menu), dotykem a náklonem telefonu.">
+<meta name="claude:search" content="Zajezdi.si: závodní hra v prohlížeči. První trať: Hillclimb na Zámeckém kopci. dvanáct tříd vozidel od přední náhonu po formuli a tahač, skutečná trať 2,06 km s převýšením 108 m (Zámecký kopec v Náměšti nad Oslavou), stopky, mezičasy a duch nejlepší jízdy. Ovládání klávesnicí, gamepadem (i v menu), dotykem a náklonem telefonu.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f13">
 <link rel="manifest" href="manifest.webmanifest">
@@ -5190,7 +5190,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 74).',
+    sub: () => 'Závody v prohlížeči (verze 75).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -5401,7 +5401,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.about = {
     id: 'abt', title: 'O hře',
     items: () => [
-      { t: 'info', label: 'Zajezdi.si: závodní hra v prohlížeči. První trať Hillclimb na Zámeckém kopci (prozatímní název) vede po silnici na Zámeckém kopci u Náměště nad Oslavou. Terén, silnice a budovy vycházejí z veřejných dat; hra je zjednodušená a nikdy nenahradí skutečnou jízdu.' },
+      { t: 'info', label: 'Zajezdi.si: závodní hra v prohlížeči. První trať Hillclimb na Zámeckém kopci (prozatímní název) vede po silnici na Zámeckém kopci v Náměšti nad Oslavou. Terén, silnice a budovy vycházejí z veřejných dat; hra je zjednodušená a nikdy nenahradí skutečnou jízdu.' },
+      { t: 'info', label: 'Závod do vrchu v Náměšti nad Oslavou se jezdí od roku 1971 (oblastní přebor), od roku 1983 jako mistrovský. V roce 2026 se konal 45. ročník. Pořádá Autosport klub Náměšť nad Oslavou, více na zamecky-vrch.cz.' },
       { t: 'info', label: 'Zdroje dat: © ČÚZK (výškopis DMR 5G, ortofoto), © přispěvatelé OpenStreetMap (ODbL), textury a prostředí Poly Haven (CC0), modely stromů a dalších objektů Quaternius (CC0) a vlastní modely.' },
       { t: 'info', label: 'Jde o nezávislou hru. Není to oficiální hra žádného pořadatele závodu, vozidla jsou smyšlená a nesouvisí s žádnou skutečnou značkou ani modelem.' },
       { t: 'info', label: 'Bezpečnost: tohle je hra. Na veřejných komunikacích se jezdí podle pravidel silničního provozu.' },
@@ -5490,7 +5491,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 74 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 75 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
