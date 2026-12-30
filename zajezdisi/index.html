@@ -9858,7 +9858,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 89).',
+    sub: () => 'Závody v prohlížeči (verze 90).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -10277,7 +10277,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     DV.runlog.enabled = settings.log !== false;
     if (statRun && tRun > 2) DV.stats.end(settings.vehicle, false, 0);
     statRun = false; crashCool = 0;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 89 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 90 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
@@ -10414,6 +10414,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     const m = world.carMesh;
     const spd = car.speed;
     if (m && m.userData.canopy) for (const cm of m.userData.canopy) cm.visible = mode < 2;
+    if (m && m.userData.hoodList && mode < 2) { for (const o of m.userData.hoodList) o.visible = true; m.userData.hoodList = null; }
     if (mode >= 2) {
       m.updateMatrixWorld(true);
       const B = def.body, rwv = car.rw;
@@ -10421,11 +10422,19 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       if (mode === 2) {
         ex = def.type === 'truck' ? car.a - 0.5 : def.base === 'formula' || def.base === 'flat' || def.base === 'proto' ? 0.15 : 0.1;
         ey = rwv * 0.9 + (def.type === 'truck' ? 2.9 : def.base === 'formula' ? 0.78 : def.base === 'flat' || def.base === 'proto' ? 0.75 : def.base === 'buggy' ? 1.0 : B.h * 0.78);
-        ez = def.type === 'truck' ? -0.5 : (def.base === 'formula' || def.base === 'flat' || def.base === 'proto') ? 0 : -0.32;
+        ez = def.type === 'truck' ? -0.5 : 0;
       } else { ex = B.l / 2 + 0.1; ey = rwv * 0.9 + (def.type === 'truck' ? 0.9 : 0.5); }
       tmpA.set(ex, ey, ez); m.localToWorld(tmpA);
       tmpB.set(ex + 20, ey - 0.15, ez * 0.3); m.localToWorld(tmpB);
       c.position.copy(tmpA); c.lookAt(tmpB);
+      // z kabiny schovat drobne plovouci kostky (zrcatka bez drzaku apod.), jinak vypadaji jako artefakty
+      if (mode === 2 && !m.userData.hoodList) {
+        m.updateMatrixWorld(true); const lst = []; const bb = new THREE.Box3(), cc = new THREE.Vector3(), sz = new THREE.Vector3();
+        m.traverse((o) => { if (!o.isMesh || !o.geometry || !o.visible) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bb.getCenter(cc); bb.getSize(sz);
+          if ((Math.max(sz.x, sz.y, sz.z) < 0.32 && cc.distanceTo(tmpA) < 1.7 && cc.y > tmpA.y - 0.6) || (def.type === 'truck' && sz.y < 0.5 && sz.z > 0.8 && cc.y > tmpA.y - 0.1 && cc.distanceTo(tmpA) < 2.4)) { o.visible = false; lst.push(o); } });
+        m.userData.hoodList = lst;
+      }
       c.fov = lerp(c.fov, Math.min(100, (mode === 2 ? 78 + spd * 0.12 : 86) * fovK()), Math.min(1, dt * 4)); c.updateProjectionMatrix();
       const sh = (car.surf !== 'asphalt' ? 0.012 : 0.002) * Math.min(1, spd / 20) * 4;
       c.position.y += (Math.random() - 0.5) * sh; c.position.x += (Math.random() - 0.5) * sh;
