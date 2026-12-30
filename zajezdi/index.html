@@ -4744,7 +4744,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
   T.START_S = 6; T.FINISH_S = LEN - 8;
   if (REAL) { // cil = pevne misto na trati (souradnice), ne vzdalenost - trasa se muze lehce zmenit
     let bd = 1e9, bk = 0; for (let k = 0; k < REAL.route.n; k++) { const d = Math.hypot(REAL.route.x[k] - 839.0, REAL.route.z[k] + 1058.64); if (d < bd) { bd = d; bk = k; } }
-    T.FINISH_S = Math.min(LEN - 8, bk * REAL.route.step);
+    T.FINISH_S = Math.min(LEN - 8, bk * REAL.route.step - 26); // oficialni delka 2030 m (start 6 m): cil o 26 m drive, v1.0.1
   }
   T.N = N;
 
@@ -9790,7 +9790,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 83 test r188).',
+    sub: () => 'Závody v prohlížeči (verze 84).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -9805,7 +9805,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     back: () => { /* hlavni menu nema zpet */ },
     clear: false,
   };
-  DV.TRACKS = [{ id: 'zamecky-kopec', name: 'Hillclimb na Zámeckém kopci', place: 'Náměšť nad Oslavou', len: '2,06 km', climb: '+108 m', desc: 'Závod do vrchu po silnici na Zámeckém kopci. Úzká silnice mezi lesem a loukou, dlouhé rovinky i ostré zatáčky. Prozatímní název.' }];
+  DV.TRACKS = [{ id: 'zamecky-kopec', name: 'Hillclimb na Zámeckém kopci', place: 'Náměšť nad Oslavou', len: '2,03 km', climb: '+108 m', desc: 'Závod do vrchu po silnici na Zámeckém kopci. Úzká silnice mezi lesem a loukou, dlouhé rovinky i ostré zatáčky. Prozatímní název.' }];
   const PRAC_S = [[0, 'Od startu (závod)'], [250, '250 m'], [500, '500 m'], [540, '540 m (před ostrou zatáčkou)'], [750, '750 m'], [1000, '1000 m'], [1250, '1250 m'], [1500, '1500 m'], [1750, '1750 m'], [1950, '1950 m (před cílem)']];
   const PRAC_V = [[0, 'Ze stoje'], [40, '40 km/h'], [60, '60 km/h'], [80, '80 km/h'], [100, '100 km/h'], [120, '120 km/h']];
   scr.tracks = {
@@ -10163,7 +10163,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 83 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 84 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
