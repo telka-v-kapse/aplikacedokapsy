@@ -20,6 +20,7 @@
 <div id="hud" class="layer hide">
   <div class="tl"><div class="time num" id="hTime">0:00.000</div><div class="sub best num" id="hBest"></div><div class="delta num" id="hDelta"></div><div class="sub num" id="hSplit"></div></div>
   <canvas id="mini" width="300" height="300"></canvas>
+  <canvas id="tele" class="hide"></canvas>
   <div class="br"><div><span class="gear" id="hGear">1</span><span class="spd num" id="hSpd">0</span><small id="hUnit">km/h</small></div><div class="rpm"><i id="hRpm"></i></div><canvas id="hGauge" class="gauge" width="840" height="420"></canvas><div class="sub" id="hInfo"></div></div>
   <div class="mid" id="hMid"></div>
   <div class="warn" id="hWarn"></div>
@@ -92,6 +93,8 @@ claude-header{--claude-background:rgba(14,17,22,.75);--claude-color:#f2f4f7}
 #hud .gear{display:inline-block;min-width:1.4em;text-align:center;font-size:clamp(22px,4vw,38px);font-weight:800;color:var(--ac);margin-right:12px}
 #hud .rpm{width:min(300px,50vw);height:10px;margin:8px 0 0 auto;background:rgba(0,0,0,.45);border-radius:6px;overflow:hidden;border:1px solid var(--ln)}
 #hud .rpm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4cd07d,#ffc928 70%,#ff5a4d)}
+#hud canvas#tele{position:absolute;left:max(14px,2vw);bottom:max(14px,2.5vh);pointer-events:none}
+#hud.tm canvas#tele{left:50%;bottom:auto;top:max(6px,1.2vh);transform:translateX(-50%) scale(.72);transform-origin:top center}
 #hud canvas#mini{position:absolute;right:max(14px,2vw);top:max(12px,2vh);width:150px;height:150px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--ln)}
 #hud .mid{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(50px,13vw,150px);font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.7);letter-spacing:.02em}
 #hud .toastl{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:clamp(20px,3.6vw,34px);font-weight:800;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .25s}
@@ -1737,6 +1740,8 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
       A.on = true;
     } catch (e) { A.ctx = null; }
   };
+  let tapDest = null;
+  A.tap = function () { try { if (!A.ctx || !master) return null; if (!tapDest) { tapDest = A.ctx.createMediaStreamDestination(); master.connect(tapDest); } return tapDest.stream; } catch (e) { return null; } };
   A.setVolume = function (v) { A.vol = v; DV.store.set('vol', v); if (master) master.gain.value = v; };
   A.suspend = function () { try { if (A.ctx) A.ctx.suspend(); } catch (e) { /* nic */ } };
   A.resume = function () { try { if (A.ctx) A.ctx.resume(); } catch (e) { /* nic */ } };
@@ -1872,6 +1877,147 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
   A.back = () => A.beep(420, 0.08, 0.14, 'square');
   // ukazka motoru pro test: A.demo('rally') projede otacky a plyn
   A.profiles = P;
+})(window.DV);
+
+'use strict';
+// Palubni deska (G, plyn, brzda) + nahravani videa jizdy (canvas -> MediaRecorder, i se zvukem a palubni deskou).
+(function (DV) {
+  const V = (DV.video = { rec: null, ready: false, blob: null, ext: 'webm', mime: '', paused: false, trail: [] });
+  V.supported = typeof MediaRecorder !== 'undefined' && !!(window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream);
+  const MIMES = [['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm;codecs=vp8,opus', 'webm'], ['video/webm', 'webm']];
+  const pickMime = () => { for (const [m, e] of MIMES) { try { if (MediaRecorder.isTypeSupported(m)) return [m, e]; } catch (x) { /* dal */ } } return ['', 'webm']; };
+
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function bar(c, x, y, w, h, v, col, label) {
+    v = Math.max(0, Math.min(1, v || 0));
+    c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x, y, w, h, 5); c.fill();
+    if (v > 0.005) { c.fillStyle = col; rr(c, x, y + h * (1 - v), w, h * v, 5); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.font = '600 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(label, x + w / 2, y + h + 13);
+  }
+  const g2 = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+
+  // plocha 300 x 110 (plna) nebo 132 x 110 (lehka)
+  V.dashW = (mode) => (mode === 2 ? 300 : 132);
+  V.dashH = 110;
+  V.drawDash = function (c, d, mode, x, y, s) {
+    const full = mode === 2, w = V.dashW(mode), h = V.dashH;
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.fillStyle = 'rgba(8,10,14,.58)'; rr(c, 0, 0, w, h, 12); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; c.stroke();
+    bar(c, 14, 12, 22, 72, d.brk, '#e5483f', 'BRZDA');
+    bar(c, 44, 12, 22, 72, d.thr, '#3ddc84', 'PLYN');
+    c.textAlign = 'left';
+    if (!full) {
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '600 9px system-ui,sans-serif';
+      c.fillText('G PŘÍČNĚ', 78, 22); c.fillText('G PODÉLNĚ', 78, 66);
+      c.fillStyle = '#fff'; c.font = '700 17px ui-monospace,Menlo,Consolas,monospace';
+      c.fillText(g2(d.gLat), 78, 42); c.fillText(g2(d.gLong), 78, 86);
+    } else {
+      const cx = 160, cy = 54, k = 28, R = 42;
+      c.strokeStyle = 'rgba(255,255,255,.22)';
+      for (let i = 1; i <= 3; i++) { c.beginPath(); c.arc(cx, cy, k * i / 2, 0, 6.2832); c.stroke(); }
+      c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
+      const T = V.trail;
+      for (let i = 0; i < T.length; i++) { const p = T[i]; c.fillStyle = 'rgba(255,176,48,' + (0.05 + 0.3 * i / T.length) + ')'; c.beginPath(); c.arc(cx - p[0] * k, cy + p[1] * k, 2.2, 0, 6.2832); c.fill(); }
+      let px = -d.gLat * k, py = d.gLong * k; const L = Math.hypot(px, py); if (L > R) { px *= R / L; py *= R / L; }
+      c.fillStyle = '#ffb030'; c.beginPath(); c.arc(cx + px, cy + py, 5.5, 0, 6.2832); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '600 9px system-ui,sans-serif'; c.textAlign = 'center';
+      c.fillText('G', cx, cy + R + 14);
+      c.textAlign = 'left'; c.fillText('PŘÍČNĚ', 224, 24); c.fillText('PODÉLNĚ', 224, 68);
+      c.fillStyle = '#fff'; c.font = '700 17px ui-monospace,Menlo,Consolas,monospace';
+      c.fillText(g2(d.gLat), 224, 44); c.fillText(g2(d.gLong), 224, 88);
+    }
+    c.restore();
+  };
+  // zachyti stopu G kulicky (volat ~15x/s)
+  V.push = function (d) { V.trail.push([d.gLat, d.gLong]); if (V.trail.length > 14) V.trail.shift(); };
+  V.drawLive = function (cv, d, mode) {
+    const w = V.dashW(mode), h = V.dashH, W = w * 2, H = h * 2;
+    if (cv.width !== W) { cv.width = W; cv.height = H; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    const c = cv.getContext('2d'); c.clearRect(0, 0, W, H);
+    V.drawDash(c, d, mode, 0, 0, 2);
+  };
+
+  // ---- video ----
+  function overlay(c, W, H, d, mode) {
+    const s = H / 720, sh = () => { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 10 * s; };
+    c.save(); sh(); c.fillStyle = '#fff'; c.textAlign = 'left';
+    c.font = '700 ' + Math.round(54 * s) + 'px ui-monospace,Menlo,Consolas,monospace'; c.fillText(d.t, 32 * s, 76 * s);
+    if (d.best) { c.font = '600 ' + Math.round(22 * s) + 'px system-ui,sans-serif'; c.fillStyle = '#ffb030'; c.fillText('Rekord ' + d.best, 34 * s, 108 * s); }
+    c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = '800 ' + Math.round(34 * s) + 'px system-ui,sans-serif';
+    const wsi = c.measureText('.si').width; c.fillText('Zajezdi', W - 32 * s - wsi, 70 * s); c.fillStyle = '#ff9a1f'; c.fillText('.si', W - 32 * s, 70 * s);
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '600 ' + Math.round(22 * s) + 'px system-ui,sans-serif'; c.fillText(d.name || '', W - 32 * s, 102 * s);
+    // rychlost, rychlostni stupen, otacky
+    c.fillStyle = '#fff'; c.font = '800 ' + Math.round(92 * s) + 'px system-ui,sans-serif'; c.fillText(String(d.spd), W - 150 * s, H - 70 * s);
+    c.font = '600 ' + Math.round(24 * s) + 'px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText(d.unit, W - 140 * s, H - 74 * s);
+    if (d.gear !== '') { c.textAlign = 'center'; c.font = '800 ' + Math.round(48 * s) + 'px system-ui,sans-serif'; c.fillStyle = '#ffb030'; c.fillText(d.gear, W - 58 * s, H - 80 * s); }
+    c.shadowBlur = 0;
+    const bw = 300 * s, bx = W - 32 * s - bw, by = H - 50 * s;
+    c.fillStyle = 'rgba(255,255,255,.18)'; rr(c, bx, by, bw, 12 * s, 6 * s); c.fill();
+    c.fillStyle = d.rpm > 0.92 ? '#e5483f' : '#ffb030'; rr(c, bx, by, Math.max(6 * s, bw * d.rpm), 12 * s, 6 * s); c.fill();
+    c.restore();
+    if (d.wm > 0.01) { // vodotisk: nahore uprostred, jen na zacatku a na konci jizdy
+      c.save(); c.globalAlpha = Math.min(1, d.wm) * 0.8; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 8 * s;
+      c.fillStyle = '#fff'; c.font = '600 ' + Math.round(22 * s) + 'px system-ui,sans-serif'; c.fillText('aplikacedokapsy.cz/zajezdisi', W / 2, 44 * s); c.restore();
+    }
+    if (mode > 0) V.drawDash(c, d, mode, 28 * s, H - 28 * s - V.dashH * 1.5 * s, 1.5 * s);
+  }
+  V._overlay = overlay;
+  V.start = function (game, touch, audio) {
+    V.cancel();
+    if (!V.supported || !game) return false;
+    try {
+      const sc = Math.min(1, 1280 / game.width), W = Math.max(2, Math.round(game.width * sc / 2) * 2), H = Math.max(2, Math.round(game.height * sc / 2) * 2);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const stream = cv.captureStream(30);
+      const at = audio && audio.tap && audio.tap();
+      if (at) at.getAudioTracks().forEach((t) => stream.addTrack(t));
+      const [mime, ext] = pickMime();
+      const opt = { videoBitsPerSecond: touch ? 2500000 : 4500000 }; if (mime) opt.mimeType = mime;
+      const rec = new MediaRecorder(stream, opt);
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      V.rec = rec; V.cv = cv; V.ctx = cv.getContext('2d'); V.W = W; V.H = H; V.chunks = chunks; V.mime = rec.mimeType || mime || 'video/webm'; V.ext = /mp4/.test(V.mime) ? 'mp4' : 'webm';
+      V.ready = false; V.blob = null; V._last = 0; V.t0 = performance.now(); V.paused = false;
+      rec.start(1000);
+      return true;
+    } catch (e) { V.rec = null; return false; }
+  };
+  V.frame = function (game, d, mode) {
+    const r = V.rec; if (!r || r.state !== 'recording') return;
+    const now = performance.now(); if (now - V._last < 31) return; V._last = now;
+    if (now - V.t0 > 300000) { V.stop(); return; } // pojistka: max 5 minut
+    V.ctx.drawImage(game, 0, 0, V.W, V.H);
+    overlay(V.ctx, V.W, V.H, d, mode);
+  };
+  V.pause = function () { try { if (V.rec && V.rec.state === 'recording') V.rec.pause(); } catch (e) { /* nic */ } };
+  V.resume = function () { try { if (V.rec && V.rec.state === 'paused') V.rec.resume(); } catch (e) { /* nic */ } };
+  V.cancel = function () {
+    const r = V.rec; V.rec = null; V.ready = false; V.blob = null; V.chunks = null;
+    if (r) { r.ondataavailable = null; r.onstop = null; try { if (r.state !== 'inactive') r.stop(); } catch (e) { /* nic */ } }
+  };
+  V.stop = function () {
+    return new Promise((res) => {
+      const r = V.rec; if (!r) return res(false);
+      const done = () => { V.rec = null; V.blob = new Blob(V.chunks || [], { type: V.mime }); V.chunks = null; V.ready = V.blob.size > 5000; res(V.ready); };
+      if (r.state === 'inactive') return done();
+      r.onstop = done; try { r.resume && r.state === 'paused' && r.resume(); r.stop(); } catch (e) { done(); }
+    });
+  };
+  V.sizeText = () => (V.blob ? (V.blob.size / 1048576).toFixed(1) + ' MB' : '');
+  V.fileName = (tag) => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return 'zajezdisi_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + (tag ? '_' + tag : '') + '.' + V.ext; };
+  V.save = async function (tag, toast) {
+    if (!V.blob) { toast && toast('Video se ještě dokončuje, zkus to za chvilku.', 2500); return; }
+    const name = V.fileName(tag);
+    try {
+      const file = new File([V.blob], name, { type: V.blob.type });
+      if (DV.isTouchDevice && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Zajezdi.si' }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try {
+      const u = URL.createObjectURL(V.blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000);
+      toast && toast('Video uloženo: ' + name + ' (' + V.sizeText() + ')', 3500);
+    } catch (e) { toast && toast('Video se nepodařilo uložit.', 3000); }
+  };
 })(window.DV);
 
 'use strict';
@@ -5059,7 +5205,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
 
   const settings = Object.assign({
     vehicle: 'fwd', assist: 0.5, manual: false, quality: DV.isTouchDevice ? 0 : 1, camera: 0,
-    units: 'kmh', ghost: true, hud: true, name: 'KOPEC 1', log: true, gauges: 'dig', models: 'my',
+    units: 'kmh', ghost: true, hud: true, dash: 1, video: false, name: 'KOPEC 1', log: true, gauges: 'dig', models: 'my',
   }, S.get('settings', {}));
   DV.detailModels = settings.models === 'det';
   DV.photo = settings.photo === true || window.__PHOTO === 1;
@@ -5115,7 +5261,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     car = new DV.Car(vehicle());
     car.assist = settings.assist; car.autoShift = !settings.manual;
     el.hud = $('hud'); el.touch = $('touch');
-    for (const k of ['hTime', 'hBest', 'hDelta', 'hSplit', 'hGear', 'hSpd', 'hUnit', 'hRpm', 'hGauge', 'hInfo', 'hMid', 'hLights', 'flagC', 'hWarn', 'mini']) el[k] = $(k);
+    for (const k of ['hTime', 'hBest', 'hDelta', 'hSplit', 'hGear', 'hSpd', 'hUnit', 'hRpm', 'hGauge', 'hInfo', 'hMid', 'hLights', 'flagC', 'hWarn', 'mini', 'tele']) el[k] = $(k);
     I.mountTouch(el.touch);
     menu = new DV.Menu($('menu'), $('hints'));
     I.onPadChange = (on) => { DV.toast(on ? 'Gamepad připojen' : 'Gamepad odpojen'); if (menu.open) menu.hints(); };
@@ -5190,7 +5336,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 77).',
+    sub: () => 'Závody v prohlížeči (verze 80).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -5258,6 +5404,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       { t: 'sel', label: 'Povrchy (restart)', opts: () => ['Moje', 'Foto (test)'], get: () => (settings.photo ? 'Foto (test)' : 'Moje'), set: (v) => { settings.photo = v !== 'Moje'; saveSettings(); setTimeout(() => location.reload(), 150); } },
       { t: 'sel', label: 'Budíky', opts: () => ['Digitální', 'Ručičkové'], get: () => (settings.gauges === 'ana' ? 'Ručičkové' : 'Digitální'), set: (v) => { settings.gauges = v === 'Ručičkové' ? 'ana' : 'dig'; saveSettings(); applyGauges(); } },
       { t: 'sel', label: 'Zobrazení HUD', opts: () => ['Plné', 'Minimální'], get: () => (settings.hud ? 'Plné' : 'Minimální'), set: (v) => { settings.hud = v === 'Plné'; saveSettings(); } },
+      { t: 'sel', label: 'Palubní deska (G, plyn, brzda)', opts: () => ['Vypnuto', 'Lehká', 'Plná'], get: () => ['Vypnuto', 'Lehká', 'Plná'][settings.dash | 0], set: (v) => { settings.dash = ['Vypnuto', 'Lehká', 'Plná'].indexOf(v); saveSettings(); } },
+      ...(DV.video.supported ? [{ t: 'sel', label: 'Video jízdy (uložit po cíli)', opts: () => ['Vypnuto', 'Zapnuto'], get: () => (settings.video ? 'Zapnuto' : 'Vypnuto'), set: (v) => { settings.video = v === 'Zapnuto'; saveSettings(); if (settings.video) DV.toast('Nahrává se každá jízda včetně zvuku a palubní desky. Na slabším telefonu může hra zpomalit.', 4500); } }] : []),
       { t: 'sel', label: 'Záznam jízdy (CSV)', opts: () => ['Zapnuto', 'Vypnuto'], get: () => (settings.log !== false ? 'Zapnuto' : 'Vypnuto'), set: (v) => { settings.log = v === 'Zapnuto'; DV.runlog.enabled = settings.log; saveSettings(); } },
       { t: 'btn', label: 'Jméno hráče (na SPZ)', val: () => settings.name || '', fn: askName },
       { t: 'btn', label: 'Zpět', fn: () => menu.pop() },
@@ -5344,11 +5492,53 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     panel: () => { const p = h('div', 'panel'); p.appendChild(h('h3', '', 'Co to znamená')); p.appendChild(h('p', '', 'Arkáda: auto se drží stopy a odpouští chyby, nejrychlejší čas. Střední: musíš brzdit včas, ale auto se ještě dá chytit. Simulace: auto klouže a chce jemné ruce, nejlepší na gamepad s analogovými triggery.')); p.appendChild(h('p', '', 'Rekordy se ukládají zvlášť pro každý styl.')); return p; },
   };
   function pickStyle(a) { settings.assist = a; settings.styleDone = true; saveSettings(); car.assist = a; menu.clear(); menu.go(scr.main, false); }
+  // export / import rekordu (soubor JSON, slouceni: zustane lepsi cas)
+  function exportRecords() {
+    try {
+      const out = { app: 'zajezdisi', format: 1, saved: new Date().toISOString(), data: {} };
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.indexOf('dv1.rec.') === 0 || k.indexOf('dv1.best.') === 0)) out.data[k] = JSON.parse(localStorage.getItem(k)); }
+      const n = Object.keys(out.data).length;
+      if (!n) { DV.toast('Zatím nemáš žádné rekordy k uložení.', 3000); return; }
+      const d = new Date(), pad = (x) => String(x).padStart(2, '0');
+      const name = 'zajezdisi-rekordy-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
+      const u = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+      const l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      DV.toast('Rekordy uloženy do souboru ' + name, 3500);
+    } catch (e) { DV.toast('Export se nepovedl.', 3000); }
+  }
+  function importRecords() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const o = JSON.parse(rd.result);
+          if (!o || o.app !== 'zajezdisi' || !o.data) throw new Error('format');
+          let added = 0, better = 0, kept = 0;
+          Object.keys(o.data).forEach((k) => {
+            if (k.indexOf('dv1.rec.') !== 0 && k.indexOf('dv1.best.') !== 0) return;
+            const nv = o.data[k]; if (!nv || typeof nv.t !== 'number') return;
+            let cur = null; try { cur = JSON.parse(localStorage.getItem(k)); } catch (e) { cur = null; }
+            if (!cur || typeof cur.t !== 'number') { localStorage.setItem(k, JSON.stringify(nv)); added++; }
+            else if (nv.t < cur.t) { localStorage.setItem(k, JSON.stringify(nv)); better++; }
+            else kept++;
+          });
+          DV.toast('Načteno: ' + added + ' nových, ' + better + ' lepších, ' + kept + ' ponecháno (tvůj čas byl lepší).', 5000);
+          menu.render(true);
+        } catch (e) { DV.toast('Tohle není soubor s rekordy ze Zajezdi.si.', 4000); }
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
   scr.times = {
     id: 'tim', title: 'Nejlepší časy', sub: () => 'Rekordy se ukládají zvlášť pro každé pásma pomoci a jen v tomto prohlížeči. Hvězdy: vzhledem k času zkušeného hráče.',
     items: () => [
       { t: 'sel', label: 'Pásmo pomoci', opts: () => BANDS.map((x) => x[1]), get: () => BANDS.find((x) => x[0] === (timesBand || bandOf(settings.assist)))[1], set: (v) => { timesBand = BANDS.find((x) => x[1] === v)[0]; } },
       { t: 'sel', label: 'Kategorie', opts: () => ['Všechny'].concat(DV.categories.map((c) => c.name)), get: () => timesCat, set: (v) => { timesCat = v; } },
+      { t: 'btn', label: 'Uložit rekordy do souboru', fn: exportRecords },
+      { t: 'btn', label: 'Načíst rekordy ze souboru', fn: importRecords },
       { t: 'btn', label: 'Zpět', fn: () => menu.pop() },
     ],
     panel: () => {
@@ -5431,6 +5621,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       sub: () => (result ? DV.fmtTime(result.t) : ''),
       items: () => [
         { t: 'btn', label: 'Znovu', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
+        ...(DV.video.ready ? [{ t: 'btn', label: 'Uložit video jízdy', val: () => DV.video.sizeText(), fn: () => DV.video.save(vehicle().id + (result ? '_' + result.t.toFixed(2) : ''), (x, ms) => DV.toast(x, ms)) }] : []),
         { t: 'btn', label: 'Změnit vozidlo', fn: () => { menu.clear(); gotoMenu(); menu.go(scr.cats, true); } },
         { t: 'btn', label: 'Hlavní menu', fn: () => { menu.clear(); gotoMenu(); } },
       ],
@@ -5470,7 +5661,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     car.setVehicle(v); car.reset(1.5);
   }
   function gotoMenu() {
-    DV.runlog.end('preruseno');
+    DV.runlog.end('preruseno'); DV.video.cancel();
     state = 'menu';
     I.menuOpen = true;
     car.setVehicle(vehicle()); car.reset(1.5);
@@ -5492,9 +5683,10 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 77 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 80 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
+    DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
     const tch = DV.isTouchDevice || I.last === 'touch'; el.touch.classList.toggle('hide', !tch); el.hud.classList.toggle('tm', tch);
     el.hSplit.textContent = ''; el.hDelta.textContent = ''; el.hMid.textContent = '';
@@ -5503,13 +5695,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   }
   function pause() {
     if (state !== 'run' && state !== 'countdown' && state !== 'finish') return;
-    prevState = state; state = 'pause';
+    prevState = state; state = 'pause'; DV.video.pause();
     A.silence();
     menu.show(true); menu.clear(); menu.go(pauseScreen(), false);
   }
   let prevState = 'run';
   function resume() {
-    state = prevState === 'pause' ? 'run' : prevState;
+    state = prevState === 'pause' ? 'run' : prevState; DV.video.resume();
     menu.show(false); menu.clear(); I.menuOpen = false; I.flush();
     last = performance.now();
   }
@@ -5760,7 +5952,29 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       dial(g, 315, 118, 92, 0, vmax, step, step / 2, (v) => String(v), null, gz.sp, mph ? 'mph' : 'km/h', String(Math.round(spdNow)));
     }
   }
+  // vodotisk ve videu: 5 s po startu a poslednich ~5 s pred cilem (odhad podle zbyvajici drahy a rychlosti), plynule
+  function wmAlpha() {
+    if (!crossed) return 0;
+    if (state === 'finish') return 1;
+    if (state !== 'run') return 0;
+    let a = 0;
+    if (tRun < 5.4) a = Math.min(1, tRun / 0.4, (5.4 - tRun) / 0.4);
+    const eta = (T.FINISH_S - car.s) / Math.max(car.u, 8);
+    if (eta <= 5.4 && tRun > 6) a = Math.max(a, Math.min(1, (5.4 - eta) / 0.4));
+    return Math.max(0, a);
+  }
+  function dashData() {
+    const mph = settings.units === 'mph';
+    return { t: crossed || state === 'finish' ? DV.fmtTime(state === 'finish' && result ? result.t : tRun) : DV.fmtTime(0), spd: Math.max(0, speedFmt(Math.abs(car.u))), unit: mph ? 'mph' : 'km/h',
+      gear: car.reverse ? 'R' : car.hasGears ? String(car.gear) : '', rpm: clamp(car.rpm / car.def.rpmMax, 0, 1), thr: I.state.throttle || 0, brk: I.state.brake || 0, gLat: state === 'countdown' ? 0 : car.gLat || 0, gLong: state === 'countdown' ? 0 : car.gLong || 0,
+      name: vehicle().name, best: best ? DV.fmtTime(best.t) : '', wm: wmAlpha() };
+  }
+  let teleT = 0;
   function hud(dt) {
+    if (settings.dash > 0) {
+      el.tele.classList.remove('hide');
+      if (teleT++ % 2 === 0) { const d = dashData(); DV.video.push(d); DV.video.drawLive(el.tele, d, settings.dash); }
+    } else el.tele.classList.add('hide');
     setTxt('hTime', crossed || state === 'finish' ? DV.fmtTime(state === 'finish' && result ? result.t : tRun) : DV.fmtTime(0));
     if (hudT % 6 === 0) setTxt('hSpd', String(Math.max(0, speedFmt(Math.abs(car.u)))));   // cislo jen 10x za sekundu, at neprobliká
     setTxt('hUnit', settings.units === 'mph' ? 'mph' : 'km/h');
@@ -5841,7 +6055,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       while (acc >= DT && steps < 12) { simulate(); acc -= DT; steps++; }
       if (steps >= 12) acc = 0;
       if (state === 'run' && cdN === -1 && el.hMid.textContent && cdT > 4.2) el.hMid.textContent = '';
-      if (state === 'finish' && ((performance.now() - finishedAt > 3600 && car.speed < 1.5) || performance.now() - finishedAt > 11000)) { prevState = 'finish'; state = 'results'; el.hud.classList.add('hide'); A.silence(); menu.show(true); menu.clear(); menu.go(resultsScreen(), false); }
+      if (state === 'finish' && ((performance.now() - finishedAt > 3600 && car.speed < 1.5) || performance.now() - finishedAt > 11000)) { prevState = 'finish'; state = 'results'; el.hud.classList.add('hide'); A.silence(); DV.video.stop().then(() => { if (menu.open && menu.screen && menu.screen.id === 'res') menu.render(true); }); menu.show(true); menu.clear(); menu.go(resultsScreen(), false); }
       // zvuk a vibrace
       const act = state !== 'results';
       A.engine(car, I.state.throttle, act);
@@ -5870,6 +6084,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       car.x = sx; car.y = sy; car.z = sz; car.psi = sp;
       world.followLight(car.x, car.y, car.z);
       world.render();
+      if (DV.video.rec && (state === 'run' || state === 'countdown' || state === 'finish')) DV.video.frame(world.renderer.domElement, dashData(), settings.dash | 0);
       if (state === 'run' || state === 'countdown' || state === 'finish') hud(dt);
     }
 
