@@ -9300,7 +9300,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   const V = THREE.Vector3;
   const UP = new V(0, 1, 0);
   // kvadr jako list (karta), normala n, velikost sz, otoceni rot
-  function addCard(G, p, n, sz, rot, shade) {
+  function addCard(G, p, n, sz, rot, shade, ns) {
+    const sn = ns || n; // stinovaci normala (kulova): koruna chyta svetlo jako jeden objem, ne jako sada platu
     const t1 = new V().crossVectors(n, Math.abs(n.y) > 0.9 ? new V(1, 0, 0) : UP).normalize();
     const t2 = new V().crossVectors(n, t1).normalize();
     const c = Math.cos(rot), s = Math.sin(rot);
@@ -9308,7 +9309,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     const base = G.pos.length / 3, q = new V();
     for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       q.copy(p).addScaledVector(a1, u * sz / 2).addScaledVector(a2, v * sz / 2);
-      G.pos.push(q.x, q.y, q.z); G.nor.push(n.x, n.y, n.z); G.col.push(shade, shade, shade); G.uv.push((u + 1) / 2, (v + 1) / 2);
+      G.pos.push(q.x, q.y, q.z); G.nor.push(sn.x, sn.y, sn.z); G.col.push(shade, shade, shade); G.uv.push((u + 1) / 2, (v + 1) / 2);
     }
     G.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -9376,13 +9377,14 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       n.copy(d).multiplyScalar(0.75).add(new V((rnd() - 0.5) * 0.7, 0.35 + rnd() * 0.3, (rnd() - 0.5) * 0.7)).normalize();
       const hf = clamp((p.y - (cy - ry)) / (2 * ry), 0, 1);
       const shade = (0.5 + 0.55 * hf + 0.18 * (shell - 0.55)) * (0.92 + rnd() * 0.16);
-      addCard(CR, p, n, range(spec.card, rnd) * CS, rnd() * 6.283, shade);
+      const sn = d.clone().multiplyScalar(0.85).add(new V(0, 0.45, 0)).normalize();
+      addCard(CR, p, n, range(spec.card, rnd) * CS, rnd() * 6.283, shade, sn);
     }
     // par tmavych karet uvnitr, aby koruna nebyla pruhledna
     for (let i = 0; i < (far ? 1 : 3) && spec.N > 8; i++) {
       p.set(crownC.x + (rnd() - 0.5) * rx * 0.5, crownC.y + (rnd() - 0.5) * ry * 0.5, crownC.z + (rnd() - 0.5) * rx * 0.5);
       n.set(rnd() - 0.5, 0.6, rnd() - 0.5).normalize();
-      addCard(CR, p, n, range(spec.card, rnd) * 1.1, rnd() * 6.283, 0.4);
+      addCard(CR, p, n, range(spec.card, rnd) * 1.1, rnd() * 6.283, 0.4, new V(0, 0.3, 0).add(n.clone().multiplyScalar(0.3)).normalize());
     }
     return { trunk: toGeo(TR, false), crown: toGeo(CR, true) };
   }
@@ -9395,7 +9397,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       const d = new V(rad * Math.cos(th), u, rad * Math.sin(th));
       p.set(d.x * 0.85, 0.5 + d.y * 0.95, d.z * 0.85);
       n.copy(d).add(new V(0, 0.4, 0)).normalize();
-      addCard(G, p, n, 1.0 + rnd() * 0.7, rnd() * 6.283, 0.55 + 0.45 * d.y + (rnd() - 0.5) * 0.15);
+      addCard(G, p, n, 1.0 + rnd() * 0.7, rnd() * 6.283, 0.55 + 0.45 * d.y + (rnd() - 0.5) * 0.15, d.clone().add(new V(0, 0.35, 0)).normalize());
     }
     return toGeo(G, true);
   }
@@ -9449,9 +9451,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     this.f2 = [];
     const PAL = {
       // jarni barvy: svetle zlutozelene listi (HSL), nahodne v rozmezi
-      buk: [[0.19, 0.25], [0.55, 0.72], [0.34, 0.46]],
-      habr: [[0.2, 0.26], [0.5, 0.66], [0.32, 0.44]],
-      mlady: [[0.17, 0.22], [0.62, 0.78], [0.45, 0.56]],
+      buk: [[0.2, 0.27], [0.36, 0.5], [0.27, 0.37]],
+      habr: [[0.21, 0.28], [0.34, 0.48], [0.25, 0.35]],
+      mlady: [[0.18, 0.24], [0.42, 0.56], [0.33, 0.43]],
     };
     for (const v of variants) {
       const N = v.items.length; if (!N) continue;
@@ -9490,7 +9492,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
           const s = 0.7 + rnd() * 0.7;
           sz.set(s, s * (0.85 + rnd() * 0.4), s); ps.set(x, y, z);
           m.compose(ps, q, sz); trunk.setMatrixAt(k, m);
-          col.setHSL(0.17 + rnd() * 0.06, 0.62 + rnd() * 0.15, 0.44 + rnd() * 0.12); crown.setColorAt(k, col); k++;
+          col.setHSL(0.18 + rnd() * 0.06, 0.4 + rnd() * 0.14, 0.33 + rnd() * 0.1); crown.setColorAt(k, col); k++;
         }
         trunk.count = crown.count = k; trunk.userData.total = crown.userData.total = k;
         trunk.instanceMatrix.needsUpdate = true; if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
@@ -9514,7 +9516,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
             const y = T.ground(x, z); if (T.nr.i >= 0 && T.nr.d < DV.track.HW + 3.2) continue;
             q.setFromAxisAngle(up, rnd() * 6.283); const sc2 = 0.6 + rnd() * 0.7;
             sz.set(sc2, sc2 * (0.8 + rnd() * 0.5), sc2); ps.set(x, y, z); m.compose(ps, q, sz); mesh.setMatrixAt(k, m);
-            col.setHSL(0.18 + rnd() * 0.07, 0.55 + rnd() * 0.2, 0.34 + rnd() * 0.14); mesh.setColorAt(k, col); k++;
+            col.setHSL(0.19 + rnd() * 0.07, 0.38 + rnd() * 0.16, 0.27 + rnd() * 0.11); mesh.setColorAt(k, col); k++;
           }
         }
       }
@@ -9790,7 +9792,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 85).',
+    sub: () => 'Závody v prohlížeči (verze 86).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -10163,7 +10165,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 85 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 86 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
