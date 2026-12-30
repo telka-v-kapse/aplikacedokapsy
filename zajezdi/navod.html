@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Návod: Zajezdi.si – závody do vrchu v prohlížeči</title>
+<meta name="description" content="Návod ke hře Zajezdi.si: ovládání na klávesnici, gamepadu a telefonu, pomoc řízení, vozidla, kamery, instalace na plochu a řešení potíží.">
+<meta property="og:title" content="Návod: Zajezdi.si">
+<meta property="og:description" content="Závodní hra do vrchu v prohlížeči. Jak ji ovládat, nastavit a nainstalovat.">
+<meta name="theme-color" content="#0d0f13">
+<style>
+:root{--bg:#0d0f13;--pn:#161a21;--ln:#262c36;--tx:#eceff4;--mu:#98a2b3;--ac:#ffc928}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:48px 20px 28px;text-align:center;background:radial-gradient(1200px 400px at 50% -10%,#232a36,transparent)}
+header h1{margin:0;font-size:clamp(34px,7vw,56px);letter-spacing:-.5px}header h1 b{color:var(--ac)}
+header p{margin:10px auto 0;max-width:640px;color:var(--mu)}
+.cta{display:inline-block;margin-top:22px;padding:14px 28px;border-radius:12px;background:var(--ac);color:#111;font-weight:800;text-decoration:none;font-size:18px}
+main{max-width:820px;margin:0 auto;padding:0 18px 60px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 26px}
+nav a{padding:6px 12px;border:1px solid var(--ln);border-radius:999px;color:var(--mu);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--tx);border-color:var(--ac)}
+section{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:20px 22px;margin:0 0 16px}
+h2{margin:0 0 10px;font-size:22px}h2 span{color:var(--ac)}
+h3{margin:16px 0 4px;font-size:16px;color:var(--ac)}
+p{margin:8px 0}ul{margin:8px 0;padding-left:22px}li{margin:3px 0}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}th{color:var(--mu);font-weight:600}
+kbd{display:inline-block;min-width:1.6em;padding:1px 7px;border:1px solid #3a4352;border-bottom-width:2px;border-radius:6px;background:#1d222b;font:600 13px ui-monospace,Consolas,monospace;text-align:center}
+.note{border-left:3px solid var(--ac);padding:6px 12px;background:#1b1f27;border-radius:0 8px 8px 0;color:#d8dde6}
+.ok{color:#6fdc8c}.no{color:#ff8a7a}
+footer{text-align:center;color:var(--mu);font-size:13px;padding:0 18px 40px}
+a{color:var(--ac)}
+</style>
+</head>
+<body>
+<header>
+<h1>Zajezdi<b>.si</b></h1>
+<p>Závodní hra do vrchu v prohlížeči. První trať: Hillclimb na Zámeckém kopci (prozatímní název). Bez instalace, bez registrace, zdarma.</p>
+<a class="cta" href="./">Hrát</a>
+</header>
+<main>
+<nav>
+<a href="#rychly">Rychlý start</a><a href="#ovladani">Ovládání</a><a href="#pomoc">Pomoc řízení</a><a href="#vozidla">Vozidla</a><a href="#kamery">Kamery</a><a href="#casy">Časy a rekordy</a><a href="#instalace">Na plochu</a><a href="#bezi">Kde běží</a><a href="#potize">Potíže</a><a href="#o">O hře</a>
+</nav>
+
+<section id="rychly">
+<h2><span>1</span> Rychlý start</h2>
+<ul>
+<li>Otevři hru a počkej, až se načte (na počítači pár sekund, na telefonu o něco déle).</li>
+<li>Při prvním spuštění zvol styl jízdy. Doporučuju Střední, v nastavení to jde kdykoliv změnit.</li>
+<li>V hlavním menu zvol <b>Vozidlo</b>, pak <b>Jet!</b>. Po odpočtu pěti červených světel se jede.</li>
+<li>Cíl je nahoře na kopci. Po dojetí auto samo zastaví na silnici a ukáže se tabulka s časem.</li>
+</ul>
+</section>
+
+<section id="ovladani">
+<h2><span>2</span> Ovládání</h2>
+<h3>Klávesnice</h3>
+<table>
+<tr><th>Akce</th><th>Klávesa</th></tr>
+<tr><td>Plyn / brzda</td><td><kbd>↑</kbd> <kbd>↓</kbd> nebo <kbd>W</kbd> <kbd>S</kbd></td></tr>
+<tr><td>Zatáčení</td><td><kbd>←</kbd> <kbd>→</kbd> nebo <kbd>A</kbd> <kbd>D</kbd></td></tr>
+<tr><td>Ruční brzda</td><td><kbd>Mezerník</kbd></td></tr>
+<tr><td>Řazení (ručně)</td><td><kbd>E</kbd> nahoru, <kbd>Q</kbd> dolů</td></tr>
+<tr><td>Změna kamery</td><td><kbd>C</kbd></td></tr>
+<tr><td>Zpět na silnici</td><td><kbd>T</kbd></td></tr>
+<tr><td>Restart jízdy</td><td><kbd>R</kbd></td></tr>
+<tr><td>Pauza</td><td><kbd>Esc</kbd> nebo <kbd>P</kbd></td></tr>
+</table>
+<p>Klávesy se dají změnit v menu Ovládání.</p>
+<h3>Gamepad</h3>
+<p>Funguje většina ovladačů s Xbox rozložením (Xbox, PlayStation, Flydigi a další). Připoj ho a stiskni libovolné tlačítko.</p>
+<ul>
+<li>Pravá spoušť = plyn, levá spoušť = brzda, levá páčka = zatáčení.</li>
+<li>Y = kamera, B = zpět na silnici, X = ruční brzda, LB/RB = řazení, Start = pauza, Back = restart.</li>
+<li>V menu Ovládání lze nastavit mrtvou zónu, citlivost, křivku spouští a kalibraci spouští.</li>
+</ul>
+<h3>Telefon (dotyk)</h3>
+<p>V Nastavení → <b>Mobil: řízení</b> si vyber jeden ze tří způsobů:</p>
+<ul>
+<li><b>Posuvník</b>: palcem na levé straně obrazovky táhni doleva a doprava.</li>
+<li><b>Šipky</b>: dvě tlačítka vlevo dole.</li>
+<li><b>Náklon telefonu</b>: řídíš naklápěním jako volantem, brzda je vlevo, plyn vpravo (obě tlačítka stejně velká). Nula se nastaví na začátku každé jízdy, drž telefon v poloze, ve které chceš jet.</li>
+</ul>
+<p>Plyn můžeš přepnout na <b>Automaticky</b> (Mobil: plyn), pak řídíš jen zatáčky a brzdíš.</p>
+</section>
+
+<section id="pomoc">
+<h2><span>3</span> Pomoc řízení (asistence)</h2>
+<p>Nejdůležitější nastavení. Posuvník <b>Asistence</b> jde od 0 do 100 % po 5 %:</p>
+<table>
+<tr><th>Pásmo</th><th>Asistence</th><th>Jaké to je</th></tr>
+<tr><td>Simulace</td><td>0 až 20 %</td><td>Auto klouže, hodně záleží na plynu a brzdě. Pro zkušené, s gamepadem nebo volantem.</td></tr>
+<tr><td>Střední</td><td>25 až 70 %</td><td>Rozumný kompromis. Musíš se soustředit a správně brzdit, ale auto tě nepustí do každé chyby. Dobré na učení trati.</td></tr>
+<tr><td>Arkáda</td><td>75 až 100 %</td><td>Auto drží stopu a odpouští. Nejrychlejší způsob, jak si užít kopec.</td></tr>
+</table>
+<p class="note">U náročných aut (silný motor, úzké pneumatiky) hra sama přidává trochu pomoci navíc. Dá se vypnout v nastavení (Pomoc u náročných aut).</p>
+</section>
+
+<section id="vozidla">
+<h2><span>4</span> Vozidla</h2>
+<p>Je jich dvanáct tříd, od předního náhonu přes rally a prototypy až po formuli a tahač. Auta jsou smyšlená a nesouvisí s žádnou skutečnou značkou ani modelem. U každého vidíš obtížnost (Snadné až Velmi náročné), kdo si ho užije, a <b>čas zkušeného hráče</b> na trati, se kterým můžeš svůj čas porovnat.</p>
+</section>
+
+<section id="kamery">
+<h2><span>5</span> Kamery</h2>
+<p>Kamera se přepíná klávesou <kbd>C</kbd>, tlačítkem s fotoaparátem na obrazovce nebo v menu Nastavení:</p>
+<ul>
+<li><b>Za autem</b> a <b>Za autem, dál</b>: přehled o silnici před tebou.</li>
+<li><b>Kapota</b>: pohled od čelního skla, vidíš kapotu.</li>
+<li><b>Nárazník</b>: nejnižší pohled, nejlepší pocit rychlosti.</li>
+</ul>
+</section>
+
+<section id="casy">
+<h2><span>6</span> Časy a rekordy</h2>
+<ul>
+<li>Nejlepší časy se ukládají zvlášť pro každé auto a pro každé pásmo asistence, takže se Arkáda nemíchá se Simulací.</li>
+<li>V menu <b>Trať</b> otevři <b>Rekordy a žebříček</b>, kde uvidíš tabulku s hvězdami podle času zkušeného hráče.</li>
+<li>Jízda, při které jsi použil návrat na silnici, se do rekordů nezapočítá.</li>
+<li>Rekordy se ukládají jen v tomto prohlížeči na tomto zařízení. Smazání dat prohlížeče je smaže.</li>
+<li>V menu <b>Záznamy jízd</b> jsou podrobné záznamy (CSV). Můžeš je poslat autorovi k rozboru, podle nich se auta dolaďují.</li>
+<li><b>Palubní deska:</b> v Nastavení můžeš zapnout „Palubní desku (G, plyn, brzda)“ v režimu Lehká (pedály a čísla G) nebo Plná (navíc G kulička, která ukazuje, kam tě to tlačí). Na telefonu je nahoře uprostřed, na počítači vlevo dole.</li>
+<li><b>Video jízdy:</b> v Nastavení zapni „Video jízdy“. Hra pak nahrává každou jízdu se zvukem a palubní deskou a v cíli nabídne „Uložit video jízdy“ (na telefonu otevře sdílení, na počítači soubor stáhne). Video se ukládá jako MP4 nebo WebM podle prohlížeče. Ve videu je nahoře uprostřed krátce vidět adresa aplikacedokapsy.cz/zajezdisi (prvních 5 sekund po startu a posledních 5 sekund před cílem). Drží se jen poslední jízda a nahrávání může na slabším telefonu hru zpomalit, proto je ve výchozím stavu vypnuté.</li>
+<li><b>Trénink z místa trati:</b> v menu Trať si můžeš nastavit „Trénink: start z místa“ (např. před ostrou zatáčkou) a rychlost na startu. Jízda začne hned bez odpočtu, čas se do rekordů nezapisuje a klávesa R tě vrátí na stejné místo. Hodí se na ladění jednoho úseku.</li>
+<li><b>Porovnání jízd:</b> v menu Záznamy jízd je „Porovnat dvě jízdy (grafy)“. Vybereš dvě jízdy a hra ukáže grafy rychlosti, rozdílu času, příčného G a úhlu skluzu podle metrů trati.</li>
+<li><b>Záloha a přenos:</b> na obrazovce Rekordy a žebříček je „Uložit rekordy do souboru“ a „Načíst rekordy ze souboru“. Soubor můžeš přenést na jiný telefon nebo počítač, nebo ho mít jako zálohu před smazáním dat prohlížeče. Při načtení se ponechá vždy lepší čas.</li>
+</ul>
+</section>
+
+<section id="instalace">
+<h2><span>7</span> Instalace na plochu</h2>
+<p>Hra jde nainstalovat jako aplikace a pak se spustí na celou obrazovku.</p>
+<ul>
+<li><b>Android (Chrome, Brave, Edge)</b>: v menu hry zvol <i>Nainstalovat na plochu</i>, nebo v menu prohlížeče <i>Přidat na plochu / Nainstalovat aplikaci</i>.</li>
+<li><b>Počítač (Chrome, Edge)</b>: ikona instalace v adresním řádku.</li>
+<li><b>iPhone</b>: Sdílet → Přidat na plochu. Na iPhonu jsem hru zatím netestoval.</li>
+</ul>
+</section>
+
+<section id="bezi">
+<h2><span>8</span> Kde to běží a kde ne</h2>
+<table>
+<tr><th>Zařízení</th><th>Stav</th></tr>
+<tr><td>Počítač (Chrome, Edge, Firefox), klávesnice a gamepad</td><td class="ok">Běží, hlavní testovací platforma</td></tr>
+<tr><td>Android telefon (testováno na Pixelu v Bravu)</td><td class="ok">Běží, na nižší nastavení grafiky plynule</td></tr>
+<tr><td>Slabší telefony</td><td>Nastav nejnižší Grafiku v Nastavení. Hra si při propadu snímků sama sníží rozlišení.</td></tr>
+<tr><td>iPhone / iPad</td><td>Netestováno</td></tr>
+<tr><td>Televize (prohlížeč v chytré TV)</td><td class="no">Nedoporučuju: načítání trvá desítky sekund a gamepad se v televizním prohlížeči nepřipojil</td></tr>
+</table>
+</section>
+
+<section id="potize">
+<h2><span>9</span> Řešení potíží</h2>
+<ul>
+<li><b>Náklon telefonu není dostupný (Brave)</b>: v Nastavení Brave otevři Nastavení webů → Pohybové senzory a vyber „Weby se mohou zeptat". Načti hru znovu a dotaz povol.</li>
+<li><b>Gamepad nereaguje</b>: stiskni na něm libovolné tlačítko, případně ho odpoj a připoj. V menu Ovládání uvidíš živé hodnoty spouští a páčky.</li>
+<li><b>Hra sekává</b>: sniž Grafiku v Nastavení, na telefonu zavři ostatní aplikace.</li>
+<li><b>Esc vypne celou obrazovku</b>: tak se chová prohlížeč. Pauzu máš na klávese <kbd>P</kbd>.</li>
+<li><b>Po nové verzi je vidět stará</b>: načti stránku znovu (na ploše aplikaci zavři a otevři). Číslo verze je pod názvem v hlavním menu.</li>
+</ul>
+</section>
+
+<section id="o">
+<h2><span>10</span> O hře</h2>
+<p>Zajezdi.si je závodní hra do vrchu v prohlížeči. Bez instalace, bez registrace, zdarma. Závody „všeho druhu“ snad někdy v budoucnu, zatím je tu první trať. Tudy jezdím denně do práce, tak jsem to chtěl vyzkoušet. A teď můžeš i ty. <i>(Aleš, autor)</i></p>
+<p>Trať vede po silnici na Zámeckém kopci v Náměšti nad Oslavou. Terén, silnice a budovy vycházejí z veřejných dat a hra je zjednodušená.</p>
+<p><b>Trochu historie:</b> tradiční závod automobilů do vrchu v Náměšti nad Oslavou se jezdí od roku 1971, kdy se konaly první závody oblastního přeboru. Od roku 1983 je to mistrovský závod a v roce 2026 se jel 45. ročník (1.–3. května). Závod pořádá Autosport klub Náměšť nad Oslavou. Aktuální informace, výsledky a historii najdeš na oficiálním webu <a href="https://www.zamecky-vrch.cz/" target="_blank" rel="noopener">zamecky-vrch.cz</a>.</p>
+<p><b>Zdroje dat:</b> © ČÚZK (výškopis DMR 5G, ortofoto), © přispěvatelé OpenStreetMap (ODbL), textury a prostředí Poly Haven (CC0), modely Quaternius (CC0) a vlastní modely.</p>
+<p>Jde o nezávislou hru, není to oficiální hra pořadatele závodu a nemá s ním žádnou souvislost. Je to hra: na veřejných komunikacích se jezdí podle pravidel silničního provozu.</p>
+<p>Nápad, chyba nebo záznam jízdy? Napiš na <a href="mailto:aplikacedokapsy@gmail.com">aplikacedokapsy@gmail.com</a> nebo na Discord Aplikace do kapsy.</p>
+</section>
+</main>
+<footer>Zajezdi.si · Aplikace do kapsy · <a href="https://aplikacedokapsy.cz/">aplikacedokapsy.cz</a></footer>
+</body>
+</html>
