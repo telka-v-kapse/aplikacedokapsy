@@ -1394,17 +1394,21 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
     if (I.tilt.zero == null) I.tilt.zero = raw;
     I.tilt.val = clamp((raw - I.tilt.zero) / 30, -1, 1);
   }
+  I.tilt.err = '';
   I.enableTilt = async function () {
+    I.tilt.err = '';
     try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+      if (typeof DeviceOrientationEvent === 'undefined') { I.tilt.err = 'Tento prohlížeč náklon telefonu nepodporuje.'; return false; }
+      if (!window.isSecureContext) { I.tilt.err = 'Náklon funguje jen na zabezpečené adrese (https).'; return false; }
+      if (DeviceOrientationEvent.requestPermission) {
         const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') return false;
+        if (r !== 'granted') { I.tilt.err = 'Prohlížeč zakázal senzory pohybu. V Brave klepni na ikonu zámku vedle adresy, Nastavení webu, Pohybové senzory: Povolit. Pak stránku načti znovu. (V Brave také zkus vypnout štít „Blokovat otisky prstů" pro tento web.)'; return false; }
       }
       if (!I.tilt.on) addEventListener('deviceorientation', onTilt);
       I.tilt.on = true; I.tilt.zero = null; I.tilt.seen = false;
-      setTimeout(() => { if (I.tilt.on && !I.tilt.seen && DV.toast) DV.toast('Telefon neposílá data náklonu. Zkontroluj, že stránka smí používat pohybové senzory.'); }, 2500);
+      setTimeout(() => { if (I.tilt.on && !I.tilt.seen && DV.toast) DV.toast('Telefon neposílá data náklonu. V nastavení webu povol Pohybové senzory (v Brave: zámek vedle adresy) a stránku načti znovu.', 6000); }, 2500);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { I.tilt.err = 'Náklon se nepodařilo zapnout: ' + (e && e.message ? e.message : e); return false; }
   };
   I.disableTilt = function () { removeEventListener('deviceorientation', onTilt); I.tilt.on = false; I.tilt.val = 0; };
   I.calibrateTilt = function () { I.tilt.zero = null; };
@@ -5186,7 +5190,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 72).',
+    sub: () => 'Závody v prohlížeči (verze 73).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -5277,7 +5281,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         { t: 'num', label: 'Mrtvá zóna páčky', min: 0, max: 0.4, step: 0.02, get: () => I.cfg.deadzone, set: (v) => { I.cfg.deadzone = v; I.save(); }, fmt: (v) => Math.round(v * 100) + ' %' },
         { t: 'num', label: 'Křivka řízení', min: 1, max: 2, step: 0.1, get: () => I.cfg.steerCurve, set: (v) => { I.cfg.steerCurve = v; I.save(); }, fmt: (v) => v.toFixed(1) },
         { t: 'sel', label: 'Vibrace', opts: () => ['Zapnuto', 'Vypnuto'], get: () => (I.cfg.vibration ? 'Zapnuto' : 'Vypnuto'), set: (v) => { I.cfg.vibration = v === 'Zapnuto'; I.save(); if (I.cfg.vibration) I.rumble(0.8, 0.8, 250); } },
-        { t: 'sel', label: 'Mobil: řízení', opts: () => ['Posuvník', 'Šipky', 'Náklon telefonu'], get: () => (I.cfg.touchMode === 'tilt' ? 'Náklon telefonu' : I.cfg.touchMode === 'buttons' ? 'Šipky' : 'Posuvník'), set: async (v) => { if (v === 'Náklon telefonu') { const ok = await I.enableTilt(); if (!ok) { DV.toast('Náklon není dostupný'); return; } I.cfg.touchMode = 'tilt'; } else { I.cfg.touchMode = v === 'Šipky' ? 'buttons' : 'pad'; I.disableTilt(); } I.setTouchMode(); I.save(); menu.render(true); } },
+        { t: 'sel', label: 'Mobil: řízení', opts: () => ['Posuvník', 'Šipky', 'Náklon telefonu'], get: () => (I.cfg.touchMode === 'tilt' ? 'Náklon telefonu' : I.cfg.touchMode === 'buttons' ? 'Šipky' : 'Posuvník'), set: async (v) => { if (v === 'Náklon telefonu') { const ok = await I.enableTilt(); if (!ok) { DV.toast(I.tilt.err || 'Náklon není dostupný', 7000); return; } I.cfg.touchMode = 'tilt'; } else { I.cfg.touchMode = v === 'Šipky' ? 'buttons' : 'pad'; I.disableTilt(); } I.setTouchMode(); I.save(); menu.render(true); } },
         { t: 'sel', label: 'Mobil: plyn', opts: () => ['Tlačítko', 'Automaticky'], get: () => (I.cfg.autoGas ? 'Automaticky' : 'Tlačítko'), set: (v) => { I.cfg.autoGas = v === 'Automaticky'; I.setTouchMode(); I.save(); } },
         { t: 'btn', label: 'Mobil: vynulovat náklon', fn: () => { I.calibrateTilt(); DV.toast('Náklon vynulován'); } },
         { t: 'num', label: 'Plynulost řízení páčkou', min: 0, max: 1, step: 0.1, get: () => I.cfg.stickSmooth || 0, set: (v) => { I.cfg.stickSmooth = v; I.save(); }, fmt: (v) => (v < 0.05 ? 'okamžité' : Math.round(v * 100) + ' %') },
@@ -5486,7 +5490,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 72 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 73 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
