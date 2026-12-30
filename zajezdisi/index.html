@@ -5190,14 +5190,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 75).',
+    sub: () => 'Závody v prohlížeči (verze 76).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
       { t: 'btn', label: 'Vozidlo', val: () => vehicle().name, fn: () => menu.go(scr.cats, true) },
       { t: 'btn', label: 'Nastavení', fn: () => menu.go(scr.settings, true) },
       { t: 'btn', label: 'Ovládání', fn: () => menu.go(scr.controls, true) },
-      { t: 'btn', label: 'Nejlepší časy', fn: () => menu.go(scr.times, true) },
       { t: 'btn', label: 'Záznamy jízd', val: () => (DV.runlog.runs.length || ''), fn: () => menu.go(scr.logs, true) },
       { t: 'btn', label: 'Celá obrazovka', fn: toggleFullscreen },
       ...(canInstall() ? [{ t: 'btn', label: 'Nainstalovat na plochu', fn: doInstall }] : []),
@@ -5208,12 +5207,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   };
   DV.TRACKS = [{ id: 'zamecky-kopec', name: 'Hillclimb na Zámeckém kopci', place: 'Náměšť nad Oslavou', len: '2,06 km', climb: '+108 m', desc: 'Závod do vrchu po silnici na Zámeckém kopci. Úzká silnice mezi lesem a loukou, dlouhé rovinky i ostré zatáčky. Prozatímní název.' }];
   scr.tracks = {
-    id: 'trk', title: 'Trať', sub: 'Vyber trať. Další přibudou časem.', clear: true,
+    id: 'trk', title: 'Trať', sub: 'Vyber trať, najdeš tu i rekordy. Další tratě přibudou časem.', clear: true,
     items: () => [
       ...DV.TRACKS.map((t) => ({ t: 'btn', label: t.name, val: t.len + ' · ' + t.climb, trk: t, fn: () => menu.pop() })),
+      { t: 'btn', label: 'Rekordy a žebříček', val: () => { const n = DV.vehicles.filter((v) => loadBestB(v.id, bandOf(settings.assist))).length; return n ? n + ' aut' : ''; }, fn: () => menu.go(scr.times, true) },
       { t: 'info', label: 'Další tratě: připravujeme.' },
     ],
-    panel: (it) => { if (!it || !it.trk) return null; const p = h('div', 'panel'); p.appendChild(h('h3', '', it.trk.name)); p.appendChild(h('p', '', it.trk.place + ' · ' + it.trk.len + ' · převýšení ' + it.trk.climb)); p.appendChild(h('p', '', it.trk.desc)); return p; },
+    panel: (it) => { if (!it || !it.trk) return null; const p = h('div', 'panel'); p.appendChild(h('h3', '', it.trk.name)); p.appendChild(h('p', '', it.trk.place + ' · ' + it.trk.len + ' · převýšení ' + it.trk.climb)); p.appendChild(h('p', '', it.trk.desc)); { const v = vehicle(), b = loadBestB(v.id, bandOf(settings.assist)); p.appendChild(h('p', 'num', 'Tvůj rekord (' + v.name + ', ' + BANDS.find((x) => x[0] === bandOf(settings.assist))[1].split(' (')[0] + '): ' + (b ? DV.fmtTime(b.t) : 'zatím bez času'))); } return p; },
     back: () => menu.pop(),
   };
   let curCat = (vehicle() && vehicle().cat) || DV.categories[0].id;
@@ -5491,7 +5491,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 75 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 76 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
