@@ -1402,11 +1402,11 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
       if (!window.isSecureContext) { I.tilt.err = 'Náklon funguje jen na zabezpečené adrese (https).'; return false; }
       if (DeviceOrientationEvent.requestPermission) {
         const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') { I.tilt.err = 'Prohlížeč zakázal senzory pohybu. V Brave klepni na ikonu zámku vedle adresy, Nastavení webu, Pohybové senzory: Povolit. Pak stránku načti znovu. (V Brave také zkus vypnout štít „Blokovat otisky prstů" pro tento web.)'; return false; }
+        if (r !== 'granted') { I.tilt.err = 'Prohlížeč zakázal senzory pohybu. V Brave otevři Nastavení, Nastavení webů, Pohybové senzory a vyber „Weby se mohou zeptat". Pak stránku načti znovu a dotaz povol.'; return false; }
       }
       if (!I.tilt.on) addEventListener('deviceorientation', onTilt);
       I.tilt.on = true; I.tilt.zero = null; I.tilt.seen = false;
-      setTimeout(() => { if (I.tilt.on && !I.tilt.seen && DV.toast) DV.toast('Telefon neposílá data náklonu. V nastavení webu povol Pohybové senzory (v Brave: zámek vedle adresy) a stránku načti znovu.', 6000); }, 2500);
+      setTimeout(() => { if (I.tilt.on && !I.tilt.seen && DV.toast) DV.toast('Telefon neposílá data náklonu. Povol pohybové senzory (v Brave: Nastavení, Nastavení webů, Pohybové senzory, „Weby se mohou zeptat") a stránku načti znovu.', 6000); }, 2500);
       return true;
     } catch (e) { I.tilt.err = 'Náklon se nepodařilo zapnout: ' + (e && e.message ? e.message : e); return false; }
   };
@@ -5190,7 +5190,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 73).',
+    sub: () => 'Závody v prohlížeči (verze 74).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -5490,7 +5490,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 73 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 74 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true;
     el.hud.classList.remove('hide'); applyGauges(); applyBoards();
