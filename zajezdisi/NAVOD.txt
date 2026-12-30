@@ -1,8 +1,0 @@
-Zajezdi.si - instalace na plochu (PWA)
-
-1) Nahraj CELOU slozku (index.html, manifest.webmanifest, sw.js, icon-*.png) na web pres HTTPS,
-   napr. GitHub Pages, slozka aplikacedokapsy.cz/zajezdisi/. Jen HTTPS, jinak instalace nejde.
-2) Otevri adresu v Chrome / Brave na telefonu. V menu hry je tlacitko "Nainstalovat na plochu",
-   nebo menu prohlizece -> Pridat na plochu / Instalovat aplikaci.
-3) Hra se spusti na celou obrazovku na sirku a po prvnim nacteni jede i bez internetu.
-Aktualizace: nahraj novy index.html, ve sw.js zvys cislo verze (V='zajezdi-v73').
