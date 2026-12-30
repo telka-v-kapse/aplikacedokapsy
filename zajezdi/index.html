@@ -5149,7 +5149,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
   const VARIANTS = [
     ['formula', 'gloria', "Píst", 'ss', 59.3, "N", "Malá formule s malým motorem. Prostě píst, ale pozor, jak rychle se pohybuje.", {kw: 150, mass: 520, torque: 230, mu: 1.344, down: 2.081, color: "#c0392b"}],
     ['formula', 'lotus', "Setrvačník", 'ss', 63.8, "N", "Dvoulitr, který se rozjíždí pomalu, ale pak ho už nic nezastaví.", {kw: 190, mass: 600, torque: 250, mu: 1.197, down: 1.853, color: "#2e86c1"}],
-    ['formula', 'tatuus', "Křidýlko", 'ss', 72.1, "N", "Starší formule bez velkého výkonu, ladění podle skutečné jízdy z roku 2026 (asi 1:12). Plná rychlost je kolem 145 km/h, zatáčky ale drží líp než výkon.", {kw: 50, mass: 520, torque: 69, mu: 1.51, down: 2.34, cd: 1.12, color: "#e9edf2"}],
+    ['formula', 'tatuus', "Křidýlko", 'ss', 72.1, "N", "Starší formule bez velkého výkonu, ladění podle skutečné jízdy z roku 2026 (asi 1:12). Plná rychlost je kolem 145 km/h, na limitu přilnavosti ale povolí rychle a bez varování, na 0 % pomoci chce citlivou ruku.", {kw: 50, mass: 520, torque: 69, mu: 1.46, down: 2.5, cd: 1.12, edge: 0.1, snap: 0.02, hard: 3, color: "#e9edf2"}],
     ['proto', 'osella30', "Turbodmych", 'sc', 58.0, "N", "Silný třílitr. Když začne dmýchat, zbývá už jen držet volant.", {kw: 300, mass: 600, torque: 380, mu: 1.317, down: 1.6, color: "#1e8449"}],
     ['proto', 'ligier', "Vstřikovač", 'sc', 59.2, "N", "Dvoulitr, který do každé zatáčky vstříkne přesně tolik, kolik je potřeba.", {kw: 190, mass: 575, torque: 230, mu: 1.323, down: 1.606, color: "#7d3c98"}],
     ['proto', 'normaf20', "Ojnice", 'sc', 60.0, "N", "Starší dvoulitr, spolehlivý jako ojnice: nic nezlomí, jen tě občas zpomalí.", {kw: 200, mass: 570, torque: 240, mu: 1.259, down: 1.528, color: "#e67e22"}],
@@ -5242,6 +5242,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
   // obtiznost auta: z pomeru vykon/hmotnost a priľnavosti (s faktorem pro 4x4); kamion ma vlastni stitek
   DV.difficulty = (d) => {
     const r = ((d.kw / d.mass) * 1000) / (d.mu * (d.tire || 1)) * (d.drive === 'A' ? 0.85 : 1);
+    if (d.hard) return { lvl: d.hard, name: d.hard >= 4 ? 'Velmi náročné' : d.hard === 3 ? 'Náročné' : 'Střední', who: 'Starší formule: málo výkonu, ale ostrý přechod přes limit přilnavosti. Na 0 % pomoci chce citlivou ruku.' };
     if (d.id === 'truck') return { lvl: 4, name: 'Velmi náročné', who: 'Pro trpělivé: těžký, vysoké těžiště a dlouhé brzdné dráhy.' };
     if (r < 130) return { lvl: 1, name: 'Snadné', who: 'Pro začátečníky: odpouští chyby, dobrý začátek na jakémkoli nastavení.' };
     if (r < 200) return { lvl: 2, name: 'Střední', who: 'Pro pokročilé: chce čistou stopu a brzdění před zatáčkou.' };
@@ -5398,7 +5399,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
       const ltR = clamp(Math.abs(m * this.ay) * d.cgh * (FzR / W) / (d.tw * FzR) * 0.5 * d.roll * 1.4, 0, 0.5);
       const aG = 1 + 0.22 * asst;
       const gF = aG * d.mu * d.tire * muF * (1 - 0.28 * ltF * ltF * 4 * 0.5 - 0.05 * ltF);
-      const gR = aG * d.mu * d.tire * muR * (1 - 0.28 * ltR * ltR * 4 * 0.5 - 0.05 * ltR);
+      const gR = aG * d.mu * d.tire * muR * (1 - 0.28 * ltR * ltR * 4 * 0.5 - 0.05 * ltR) * (1 - (d.snap || 0) * (1 - asst));
 
       // ---------- pohon ----------
       const wheelSpd = Math.max(0, Math.abs(u)) / this.rw; // rad/s
@@ -5509,7 +5510,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
         const al = Math.abs(alpha);
         // magicke vzorce zjednodusene, vrchol cca 8 stupnu, pak klesne na ~72 %
         const mag = Math.sin(1.55 * Math.atan(11 * al - 0.0 * (11 * al - Math.atan(11 * al))));
-        const aK = Math.min(1, asst * 1.1), mm = mag + (Math.max(mag, 0.84 + 0.12 * aK) - mag) * Math.min(1, 0.6 + aK);   // simulace: po vrcholu adheze klesne jen mirne (~84 %), ne na 65 %   // arkada: po vrcholu adheze skoro nepada
+        const aK = Math.min(1, asst * 1.1), mm = mag + (Math.max(mag, 0.84 + 0.12 * aK - (this.def.edge || 0) * (1 - aK)) - mag) * Math.min(1, 0.6 + aK);   // simulace: po vrcholu adheze klesne jen mirne (~84 %), ne na 65 %   // arkada: po vrcholu adheze skoro nepada
         let fy = cap * mm;
         // kruh trakce: kdyz je vyuzita podelna, ubyde pricna
         const used = Math.min(1, Math.abs(fx) / (cap + 1));
@@ -9792,7 +9793,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 86).',
+    sub: () => 'Závody v prohlížeči (verze 87).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -10165,7 +10166,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     ghostTrace = best && best.trace && settings.ghost ? best.trace : null;
     world.setGhostCar(ghostTrace ? vehicle() : null);
     DV.runlog.enabled = settings.log !== false;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 86 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 87 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 5 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
