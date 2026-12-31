@@ -5218,7 +5218,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
   // v55: pomoc u narocnych aut - podle pomeru vykon/hmotnost se k nastavene asistenci pricte cast do plne (formule ~ +33 %, bezne auto 0)
   // v57: kriterium = vykon na kilo vuci prilnavosti (W/kg/mu), u 4x4 mirnejsi (vykon se deli na 4 kola)
   const YAWD = DV.YAWD !== undefined ? DV.YAWD : 2.0;
-  const helpFloor = (d) => { const r = ((d.kw / d.mass) * 1000) / (d.mu * (d.tire || 1)) * (d.drive === 'A' ? 0.85 : 1); return DV.clamp((r - 217) / 450, 0, 0.5); };
+  const helpFloor = (d) => { const r = ((d.kw / d.mass) * 1000) / (d.mu * (d.tire || 1)) * (d.drive === 'A' ? 0.85 : 1); return DV.clamp((r - 217) / 450, 0, 0.5) * 0.5; }; // v119: polovicni automaticka pomoc (30 % ma byt citit jako 30 %)
   DV.helpFloor = helpFloor;
   // autopilot po cili: drzi se stredu silnice a plynule zastavi pred koncem trati
   DV.finishInput = (car) => {
@@ -10305,7 +10305,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 118).',
+    sub: () => 'Závody v prohlížeči (verze 119).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -10729,7 +10729,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     DV.runlog.enabled = settings.log !== false;
     if (statRun && tRun > 2) DV.stats.end(settings.vehicle, false, 0);
     statRun = false; crashCool = 0;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 118 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 119 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 3 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
