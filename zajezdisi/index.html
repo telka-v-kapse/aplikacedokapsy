@@ -18,7 +18,7 @@
 <body>
 <canvas id="game"></canvas>
 <div id="hud" class="layer hide">
-  <div class="tl"><div class="time num" id="hTime">0:00.000</div><div class="sub best num" id="hBest"></div><div class="delta num" id="hDelta"></div><div class="sub num" id="hSplit"></div></div>
+  <div class="tl"><div class="time num" id="hTime">0:00.000</div><div class="sub best num" id="hBest"></div><div class="delta num" id="hDelta"></div><div class="sub num" id="hSplit"></div><div class="sub num" id="hPos"></div></div>
   <canvas id="mini" width="300" height="300"></canvas>
   <canvas id="tele" class="hide"></canvas>
   <div class="br"><div><span class="gear" id="hGear">1</span><span class="spd num" id="hSpd">0</span><small id="hUnit">km/h</small></div><div class="rpm"><i id="hRpm"></i></div><canvas id="hGauge" class="gauge" width="840" height="420"></canvas><div class="sub" id="hInfo"></div></div>
@@ -6327,6 +6327,7 @@ window.DV=window.DV||{};DV.REAL={"origin":[-630389.4227537216,-1155856.605133583
     c.save(); sh(); c.fillStyle = '#fff'; c.textAlign = 'left';
     c.font = '700 ' + Math.round(54 * s) + 'px ui-monospace,Menlo,Consolas,monospace'; c.fillText(d.t, 32 * s, 76 * s);
     if (d.best) { c.font = '600 ' + Math.round(22 * s) + 'px system-ui,sans-serif'; c.fillStyle = '#ffb030'; c.fillText('Rekord ' + d.best, 34 * s, 108 * s); }
+    if (d.pos) { c.font = '700 ' + Math.round(26 * s) + 'px ui-monospace,Menlo,Consolas,monospace'; c.fillStyle = '#7fe0ff'; c.fillText(d.pos, 34 * s, 140 * s); } // jen pri testovani (?poloha=1)
     c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = '800 ' + Math.round(34 * s) + 'px system-ui,sans-serif';
     const wsi = c.measureText('.si').width; c.fillText('Zajezdi', W - 32 * s - wsi, 70 * s); c.fillStyle = '#ff9a1f'; c.fillText('.si', W - 32 * s, 70 * s);
     c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '600 ' + Math.round(22 * s) + 'px system-ui,sans-serif'; c.fillText(d.name || '', W - 32 * s, 102 * s);
@@ -7447,7 +7448,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
               y -= 0.14 * (1 - smooth(HW + 1.8, HW + 4.5, d));
               F.pos[k * 3] = x; F.pos[k * 3 + 1] = y; F.pos[k * 3 + 2] = z;
               if (REAL) { F.uv[k * 2] = (x - x0) / T.region.size; F.uv[k * 2 + 1] = 1 - (z - z0) / T.region.size; { const fo = T.forest ? T.forest(x, z) : 0; const dk = fo > 0.3 ? Math.min(1, (fo - 0.3) / 0.5) : 0; // v110: hnedozelena zem pod lesem (jehlici, hlina)
-                F.col[k * 3] = 1 - 0.30 * dk; F.col[k * 3 + 1] = 1 - 0.34 * dk; F.col[k * 3 + 2] = 1 - 0.46 * dk; } k++; continue; }
+                F.col[k * 3] = 1 - 0.30 * dk; F.col[k * 3 + 1] = 1 - 0.34 * dk; F.col[k * 3 + 2] = 1 - 0.46 * dk;
+                const sv = T.nr.i >= 0 ? T.nr.i * T.STEP : -1; // v120: pole za vlasenkou jsou na fotkach (duben) zelena, ortofoto je hnede
+                if (sv >= 1540 && sv <= 2100 && fo < 0.3) { const gw = smooth(6, 16, d); F.col[k * 3] *= 1 - 0.36 * gw; F.col[k * 3 + 1] *= 1 + 0.10 * gw; F.col[k * 3 + 2] *= 1 - 0.50 * gw; } } k++; continue; }
               F.uv[k * 2] = x * 0.25; F.uv[k * 2 + 1] = z * 0.25;
               const nz = DV.fbm(x * 0.02, z * 0.02, 3);
               tmp.copy(cA).lerp(cB, nz * 0.5 + 0.5).lerp(cC, smooth(0.2, 0.9, DV.fbm(x * 0.006 + 9, z * 0.006, 2) * 0.5 + 0.5) * 0.5);
@@ -7642,7 +7645,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     // ---------- svodidla ----------
     buildBarriers() {
       const N = T.N;
-      const pos = [], idx = [], nor = [];
+      const pos = [], idx = [], nor = [], colr = [];
       const posts = [];
       for (const sgn of [-1, 1]) {
         const flags = sgn > 0 ? T.visR : T.visL;
@@ -7650,6 +7653,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         let prev = -1;
         for (let i = 0; i < N; i++) {
           if (!flags[i]) { prev = -1; continue; }
+          if (sgn < 0 && i * T.STEP > 1050 && i * T.STEP < 1150) { prev = -1; continue; }
           const ia = Math.max(0, i - 1), ib = Math.min(N - 1, i + 1);
           const dx = T.X[ib] - T.X[ia], dz = T.Z[ib] - T.Z[ia], l = Math.hypot(dx, dz);
           const rx = -dz / l, rz = dx / l;
@@ -7657,12 +7661,19 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
           const gy = T.ground(x, z);
           const y = Math.max(gy, T.Y[i] - 0.05);
           const base = pos.length / 3;
-          pos.push(x, y + 0.42, z, x, y + 0.82, z, x, y + 0.58, z, x, y + 0.66, z);
-          nor.push(-rx * sgn, 0, -rz * sgn, -rx * sgn, 0, -rz * sgn, 0, 1, 0, 0, 1, 0);
+          // v121: vlnity profil svodidla: svetlejsi horni a dolni vlna + tmava drazka uprostred, vse tmavsi nez drive
+          const nx = -rx * sgn, nz = -rz * sgn, k = 0.04;
+          pos.push(x, y + 0.40, z, x, y + 0.84, z, x, y + 0.58, z, x, y + 0.66, z,
+                   x + nx * k, y + 0.55, z + nz * k, x + nx * k, y + 0.69, z + nz * k);
+          nor.push(nx, 0, nz, nx, 0, nz, 0, 1, 0, 0, 1, 0, nx, 0, nz, nx, 0, nz);
+          for (let q = 0; q < 4; q++) colr.push(0.36, 0.39, 0.42);
+          colr.push(0.12, 0.13, 0.15, 0.12, 0.13, 0.15);
           if (prev >= 0) {
             const a = prev, b = base;
             idx.push(a, b, a + 1, a + 1, b, b + 1);
             idx.push(a + 1, b, a, b + 1, b, a + 1);
+            idx.push(a + 4, b + 4, a + 5, a + 5, b + 4, b + 5);
+            idx.push(a + 5, b + 4, a + 4, b + 5, b + 4, a + 5);
           }
           prev = base;
           if (i % 2 === 0) posts.push([x, y, z, T.PSI[i]]);
@@ -7671,17 +7682,20 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
       geo.setIndex(idx);
-      const rail = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x969ca2, side: THREE.DoubleSide }));
+      const rail = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       rail.castShadow = false; rail.receiveShadow = true;
       this.scene.add(rail);
       const pg = new THREE.BoxGeometry(0.12, 1.0, 0.12);
       pg.translate(0, 0.35, 0);
-      const pm = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ color: 0x70757c }), Math.max(1, posts.length));
+      const pm = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ color: 0x4a5056 }), Math.max(1, posts.length));
       const m = new THREE.Matrix4();
       posts.forEach((p, i) => { m.makeTranslation(p[0], p[1] - 0.2, p[2]); pm.setMatrixAt(i, m); });
       pm.count = posts.length;
       this.scene.add(pm);
+      this.rails = [rail, pm];
+      if (DV.railsOff) this.rails.forEach(o => { o.visible = false; });
     }
 
     // ---------- stromy, krovi, sloupy ----------
@@ -7891,6 +7905,11 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         }
         if (!done) BLD.push(b0);
       }
+      const farmEdges = [];
+      { // v124: zamecke kridlo za branou (s 780-838), 3 podlazi, odsazene za zdi
+        const pa = (s_, off) => { const q = T.pointAt(s_); return [q.x - Math.sin(q.psi) * off, q.z + Math.cos(q.psi) * off]; };
+        BLD.push({ h: 10.6, castle: true, p: [pa(780, -12), pa(838, -12), pa(838, -23), pa(780, -23)] });
+      }
       for (let b of BLD) {
         const p = b.p;
         if (p.length < 3) continue;
@@ -7898,7 +7917,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         for (const q of p) { const y = T.ground(q[0], q[1]); gmin = Math.min(gmin, y); gmax = Math.max(gmax, y); cx += q[0]; cz += q[1]; }
         cx /= p.length; cz /= p.length;
         if (T.nr.i >= 0 && Math.hypot(cx - T.X[0], cz - T.Z[0]) > 5000) continue;
-        let wallOvr = null;
+        let wallOvr = null, farm = false, gateOnly = false, roofOvr = null;
         // v109-v113: upravy podle realneho zaznamu (odstraneni neexistujicich budov, nizke selske stavby)
         if (T.nr.i >= 0 && T.real) {
           T.local(cx, cz, -1, 2000);
@@ -7906,12 +7925,22 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
           if (dB < 90) {
             if (!left && sB > 570 && sB < 720) continue;       // vpravo nad serpentinami budovy nejsou, jen svah
             if (left && sB > 195 && sB < 268) continue;        // bily dum nad serpentinou neexistuje
-            if (left && sB > 535 && sB < 610) continue;        // velka budova v lese -> chaloupka z detailu
+            if (left && sB > 440 && sB < 610) continue;        // velka budova v lese -> chaloupka z detailu
             if (left && sB >= 268 && sB < 945) b = { h: Math.max(5.2, Math.min(b.h, 5.4)), p: b.p }; // nizke vesnicke domy a selska staveni
             if (left && sB > 280 && sB < 336) continue;        // budova za kamennou zdi neexistuje (nahrazena domem z detailu)
+            if (left && sB >= 336 && sB < 420) continue;       // v123: budovy vlevo koncí u s~354, dal je jen kamenna zed a les
+            if (b.castle) { b = { h: 10.6, p: b.p }; wallOvr = 0xe9e0c4; }
+            if (left && sB >= 590 && sB < 690) { wallOvr = 0xddd6bf; farm = true; } // v123: statek - vetrana omitka, male okna jen v prizemi, vrata
             if (!left && sB > 1395 && sB < 1490) continue;      // vpravo misto OSM bloku stoji bily dum z detailu
             if (left && sB > 750 && sB < 792) continue;        // pristupova cesta na zamek
-            if (left && sB >= 686 && sB < 748) { b = { h: 7.0, p: b.p }; wallOvr = 0xf1ede2; } // bila o neco vyssi budova
+            if (left && sB >= 686 && sB < 748) { b = { h: 10.4, p: b.p }; wallOvr = 0xe9e0c4; } // v124: zamecke kridlo - 3 podlazi, svetle zlute, pravidelna okna (foto s 733, 759)
+            if (sB > 1240 && sB < 1345 && dB < 30) wallOvr = left ? 0xb6ab98 : 0xf0ede4; // v120: vlevo seda omitka statku, vpravo bily stary dum (foto 90-92)
+            if (left && sB >= 850 && sB < 930 && dB < 35) { b = { h: 8.6, p: b.p }; wallOvr = sB < 895 ? 0xe8d99f : 0xd9cdae; gateOnly = true; } // v124: zlute/okrove domy s vysokymi okny a vraty (foto s 878, 908)
+            if (left && sB >= 1236 && sB < 1350 && dB < 45) { wallOvr = 0xb9b09c; roofOvr = 0x8c4b39; farm = true; gateOnly = true; } // v124: dlouhy statek vlevo - seda omitka, tmava cihlova strecha, vrata (foto s 1246-1306)
+            if (!left && sB >= 1280 && sB < 1345 && dB < 30) { wallOvr = 0xf1eee5; roofOvr = 0x8e4d3a; } // v124: nizky bily dum vpravo s velkou cihlovou strechou
+            if (sB >= 1350 && sB < 1425 && dB < 70) { wallOvr = 0xdcd2a0; roofOvr = 0x5b3b36; } // v124: budova v pozadi za krizovatkou - zlutokrem, tmava strecha (foto s 1346)
+            if (left && sB >= 1145 && sB < 1180 && dB < 35) { b = { h: 7.2, p: b.p }; wallOvr = 0x5e4d40; roofOvr = 0x2a2524; farm = false; gateOnly = true; } // v124: tmava stodola v otocce (foto s 1129)
+            if (left && sB >= 796 && sB < 850 && dB < 30) { b = { h: 10.4, p: b.p }; wallOvr = 0xe8dfc4; gateOnly = true; } // v124: zamecka fasada u silnice, 3 podlazi (foto s 803, 836)
             if (sB > 1150 && sB < 1335) b = { h: Math.max(5.2, Math.min(b.h, 5.8)), p: b.p }; // vesnicke domy po obou strankach rovinky
             if (b.h >= 8 && b.h <= 8.6 && sB > 1250 && sB < 1700) b = { h: 5.6, p: b.p };           // hospodarske stavby u cile
           }
@@ -7970,6 +7999,21 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         try { geo = new THREE.ExtrudeGeometry(sh, { depth: gmax - gmin + wallH + 0.6, bevelEnabled: false }); } catch (e) { continue; }
         geo.rotateX(-Math.PI / 2); geo.translate(0, gmin - 0.6, 0);
         geo.deleteAttribute('uv');
+        if (farm || gateOnly) { // v123: vyska terenu pod kazdym vrcholem (jen farm) + hrana s vraty (okna v prizemi drzi u zeme i na svahu)
+          if (farm) {
+            const pp = geo.attributes.position, gyA = new Float32Array(pp.count);
+            for (let i = 0; i < pp.count; i++) gyA[i] = T.ground(pp.getX(i), pp.getZ(i));
+            geo.setAttribute('gy', new THREE.BufferAttribute(gyA, 1));
+          }
+          let bE = -1, bD = 1e9;
+          for (let i = 0; i < p.length; i++) {
+            const e0 = p[i], e1 = p[(i + 1) % p.length];
+            if (Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) < 7) continue;
+            T.local((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2, -1, 2000);
+            if (T.nr.i >= 0 && T.nr.d < bD) { bD = T.nr.d; bE = i; }
+          }
+          if (bE >= 0 && bD < 16) farmEdges.push({ a: p[bE], c: p[(bE + 1) % p.length], d: bD });
+        }
         // barva strechy z ortofota (vzorky uvnitr obrysu)
         let rr = 0, gg = 0, bb = 0, nS = 0;
         for (let t = 0; t < 6; t++) {
@@ -7988,6 +8032,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         // v108: modre/zelene strechy z ortofota (plachty, solary, stiny) -> cihlova taska
         if (roof.b > roof.r * 1.02 || roof.g > roof.r * 1.15) roof.lerp(new THREE.Color(0x9a4a35).convertSRGBToLinear(), 0.8);
         if ((roof.r + roof.g + roof.b) / 3 < 0.045) roof.lerp(new THREE.Color(0x9a4a35).convertSRGBToLinear(), 0.9); // v118: tmave (cerne) strechy z ortofota (FVE, stin) -> taska
+        if (roofOvr) roof.set(roofOvr).convertSRGBToLinear();
         let manor = false;
         if (T.nr.i >= 0) { T.local(cx, cz, -1, 2000); const ms = T.nr.i * T.STEP; manor = ms > 630 && ms < 940 && T.nr.d < 40 && T.nr.lat < 0; }
         const wallC = new THREE.Color(wallOvr ? wallOvr : manor ? 0xdac79a : walls[(Math.abs(Math.round(cx * 7 + cz * 13))) % walls.length]).convertSRGBToLinear();
@@ -8033,7 +8078,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         if (gable) {
           const gg = gable, top = gmin - 0.6 + (gmax - gmin + wallH + 0.6), rh = DV.clamp(gg.S * 0.34, 1.7, 4.6), ov = 0.4;
           const tile = [0xa4492f, 0x8b3d2b, 0xb35a38, 0x6d6762, 0x7b4a3a][Math.abs(Math.round(cx * 3 + cz * 5)) % 5];
-          const rc = new THREE.Color(tile).convertSRGBToLinear().lerp(roof, 0.75);
+          const rc = new THREE.Color(tile).convertSRGBToLinear().lerp(roof, roofOvr ? 1 : 0.75);
           const vm = (gg.v0 + gg.v1) / 2, um0 = gg.u0 - ov, um1 = gg.u1 + ov, vA = gg.v0 - ov, vB = gg.v1 + ov;
           const slope = rh / (gg.S / 2), eave = top - ov * slope;
           const W = (u, v, y) => [cx + u * gg.ca - v * gg.sa, y, cz + u * gg.sa + v * gg.ca];
@@ -8072,13 +8117,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         const bm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
         const phU = DV.photo && DV.TEX ? DV.photoSampler('stucco') : null; if (phU) bm.defines = { PHOTO: 1 };
         const phR = phU && DV.TEX.roof ? DV.photoSampler('roof') : null; if (phR) bm.defines.ROOFTEX = 1;
-        const rurArr = []; for (const [rs, rr] of [[700, 60], [790, 50], [830, 55], [885, 50], [940, 45], [1270, 60], [1310, 50], [1345, 50], [300, 30]]) { const ii = Math.round(rs / T.STEP); rurArr.push(new THREE.Vector3(T.X[ii], T.Z[ii], rr)); } while (rurArr.length < 24) rurArr.push(new THREE.Vector3(0, 0, 0));
+        const rurArr = []; for (const [rs, rr] of [[1162, 30], [1270, 60], [1310, 50], [1345, 50], [300, 30], [610, 60], [662, 55]]) { const ii = Math.round(rs / T.STEP); rurArr.push(new THREE.Vector3(T.X[ii], T.Z[ii], rr)); } while (rurArr.length < 24) rurArr.push(new THREE.Vector3(0, 0, 0));
         bm.onBeforeCompile = (sh) => {
           sh.uniforms.uRur = { value: rurArr }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRur[24];');
           if (phU) { sh.uniforms.uPhT = phU.tex; sh.uniforms.uPhA = phU.avg; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DV.PH_GLSL); }
           if (phR) { sh.uniforms.uRfT = phR.tex; sh.uniforms.uRfA = phR.avg; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRfT; uniform float uRfA;'); }
-          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normal;');
-          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;').replace('#include <color_fragment>', `#include <color_fragment>
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; attribute float gy; varying float vGy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normal; vGy = gy;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying float vGy;').replace('#include <color_fragment>', `#include <color_fragment>
             float hn = fract(sin(dot(floor(vWP.xz * 1.7) + floor(vWP.y * 1.7), vec2(12.9898, 78.233))) * 43758.5453);
             if (abs(vWN.y) < 0.5) {
               float h = vWP.x * (-vWN.z) + vWP.z * vWN.x;
@@ -8086,21 +8131,28 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
               #ifdef PHOTO
               diffuseColor.rgb *= phSample(vec2(vWP.x * (-vWN.z) + vWP.z * vWN.x, vWP.y) * 0.4);
               #endif
-              vec2 cell = vec2(fract(h / 2.9), fract(vWP.y / 3.1));
+              float farm = step(1.0, vGy);
+              float yy = vWP.y - vGy;
+              float cw = mix(2.9, 3.4, farm);
+              vec2 cell = vec2(fract(h / cw), mix(fract(vWP.y / 3.1), yy, farm));
               vec2 fw = max(fwidth(cell) * 1.5, vec2(0.004));
-              float fx = smoothstep(0.25 - fw.x, 0.25, cell.x) * (1.0 - smoothstep(0.75, 0.75 + fw.x, cell.x));
-              float fy = smoothstep(0.24 - fw.y, 0.24, cell.y) * (1.0 - smoothstep(0.82, 0.82 + fw.y, cell.y));
+              float fxA = mix(0.25, 0.36, farm), fxB = mix(0.75, 0.64, farm), gxA = mix(0.35, 0.41, farm), gxB = mix(0.65, 0.59, farm);
+              float fyA = mix(0.24, 0.80, farm), fyB = mix(0.82, 2.35, farm), gyA = mix(0.33, 0.92, farm), gyB = mix(0.75, 2.2, farm);
+              float fx = smoothstep(fxA - fw.x, fxA, cell.x) * (1.0 - smoothstep(fxB, fxB + fw.x, cell.x));
+              float fy = smoothstep(fyA - fw.y, fyA, cell.y) * (1.0 - smoothstep(fyB, fyB + fw.y, cell.y));
               float frame = fx * fy;
-              float gx = smoothstep(0.35 - fw.x, 0.35, cell.x) * (1.0 - smoothstep(0.65, 0.65 + fw.x, cell.x));
-              float gy = smoothstep(0.33 - fw.y, 0.33, cell.y) * (1.0 - smoothstep(0.75, 0.75 + fw.y, cell.y));
+              float gx = smoothstep(gxA - fw.x, gxA, cell.x) * (1.0 - smoothstep(gxB, gxB + fw.x, cell.x));
+              float gy = smoothstep(gyA - fw.y, gyA, cell.y) * (1.0 - smoothstep(gyB, gyB + fw.y, cell.y));
               float win = gx * gy;
               float rur = 0.0; for (int q = 0; q < 24; q++) { vec3 cq = uRur[q]; if (cq.z > 0.0 && length(vWP.xz - cq.xy) < cq.z) rur = 1.0; }
-              float keepc = mix(1.0, step(0.72, fract(sin(floor(h / 2.9) * 7.13 + floor(vWP.y / 3.1) * 3.7) * 437.58)), rur);
+              float rowI = mix(floor(vWP.y / 3.1), 0.0, farm);
+              float keepc = mix(1.0, step(mix(0.72, 0.32, farm), fract(sin(floor(h / cw) * 7.13 + rowI * 3.7) * 437.58)), rur);
               frame *= keepc; win *= keepc; fx *= keepc;
-              float mullion = 1.0 - 0.5 * (smoothstep(0.015, 0.0, abs(cell.x - 0.5)) + smoothstep(0.02, 0.0, abs(cell.y - 0.62)));
-              float sill = smoothstep(0.205 - fw.y, 0.205, cell.y) * (1.0 - smoothstep(0.245, 0.245 + fw.y, cell.y)) * fx;
+              float mullion = 1.0 - 0.5 * (smoothstep(0.015, 0.0, abs(cell.x - 0.5)) + smoothstep(0.02, 0.0, abs(cell.y - mix(0.62, 1.55, farm))));
+              float sillA = mix(0.205, 0.66, farm), sillB = mix(0.245, 0.80, farm);
+              float sill = smoothstep(sillA - fw.y, sillA, cell.y) * (1.0 - smoothstep(sillB, sillB + fw.y, cell.y)) * fx;
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.33, 0.22), frame * 0.8);
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.08, 0.11) + vec3(0.07, 0.09, 0.11) * (cell.y - 0.3) + vec3(0.03) * hn, win * mullion * 0.9);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.08, 0.11) + vec3(0.07, 0.09, 0.11) * (cell.y - 0.3) * (1.0 - farm) + vec3(0.03) * hn, win * mullion * 0.9);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.8, 0.74), sill * 0.7);
               float stk = fract(sin(floor(h * 1.3) * 12.9898) * 43758.5453);
               diffuseColor.rgb *= 1.0 - 0.16 * stk * smoothstep(0.7, 0.0, fract(vWP.y / 3.1)) - 0.05 * hn;
@@ -8139,6 +8191,38 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         mesh.castShadow = true; mesh.receiveShadow = true; sc.add(mesh);
         this.buildingMesh = mesh;
       }
+      // v123: vrata a dvere statku (vrata se segmentovym obloukem a kamennym ostenim, dvere s ostenim) na hranu budovy u silnice
+      if (farmEdges.length) {
+        const gp = [], gn = [], gc = [];
+        const lc = (h) => new THREE.Color(h).convertSRGBToLinear();
+        const quad = (P, n, c) => { // P: pole bodu obrysu (konvexni, v rovine), vejir od P[0]
+          for (let i = 1; i < P.length - 1; i++) for (const q of [P[0], P[i], P[i + 1]]) { gp.push(q[0], q[1], q[2]); gn.push(n[0], 0, n[1]); gc.push(c.r, c.g, c.b); }
+        };
+        const opening = (E, u, w, hRect, arcH, off, c) => { // u = poloha na hrane (m od zacatku), w = sirka, hRect = vyska obdelniku, arcH = vyska oblouku (0 = rovny nadpraží)
+          const ex = E.c[0] - E.a[0], ez = E.c[1] - E.a[1], el = Math.hypot(ex, ez), tx = ex / el, tz = ez / el;
+          T.local((E.a[0] + E.c[0]) / 2, (E.a[1] + E.c[1]) / 2, -1, 2000);
+          let nx = T.X[T.nr.i] - (E.a[0] + E.c[0]) / 2, nz = T.Z[T.nr.i] - (E.a[1] + E.c[1]) / 2; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+          const X = (uu, y) => [E.a[0] + tx * uu + nx * off, y, E.a[1] + tz * uu + nz * off];
+          const g0 = T.ground(E.a[0] + tx * (u - w / 2) + nx * off, E.a[1] + tz * (u - w / 2) + nz * off), g1 = T.ground(E.a[0] + tx * (u + w / 2) + nx * off, E.a[1] + tz * (u + w / 2) + nz * off);
+          const y0 = Math.min(g0, g1) - 0.15, yr = Math.max(g0, g1) + hRect;
+          const P = [X(u - w / 2, y0), X(u + w / 2, y0), X(u + w / 2, yr)];
+          if (arcH > 0) { const N = 8; for (let k = 1; k < N; k++) { const a = Math.PI * k / N; P.push(X(u + (w / 2) * Math.cos(a), yr + arcH * Math.sin(a))); } }
+          P.push(X(u - w / 2, yr));
+          quad(P, [nx, nz], c);
+        };
+        for (const E of farmEdges) {
+          const el = Math.hypot(E.c[0] - E.a[0], E.c[1] - E.a[1]);
+          const big = E.d < 8 ? el * 0.36 : el * 0.5;
+          opening(E, big, 3.6, 2.35, 1.3, 0.045, lc(0xcfc7b0));   // kamenne osteni vrat
+          opening(E, big, 3.0, 2.3, 1.05, 0.09, lc(0x4c3524));    // kridlo vrat
+          opening(E, big, 0.09, 2.3, 0.0, 0.12, lc(0x2b1e14));    // spara mezi kridly
+          if (E.d < 8) { opening(E, el * 0.74, 1.3, 2.0, 0, 0.045, lc(0xcfc7b0)); opening(E, el * 0.74, 1.0, 2.0, 0, 0.09, lc(0x6b4629)); }
+        }
+        const gg = new THREE.BufferGeometry();
+        gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(gn, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
+        const gm = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        gm.receiveShadow = true; sc.add(gm);
+      }
       // zdi a ploty
       const fp = [], fi = [], fn = [], fc = [];
       const addRibbon = (a, b, h, w, c) => {
@@ -8176,7 +8260,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         for (let i = 0; i < f.p.length - 1; i++) {
           const a = f.p[i], b = f.p[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
           if (!nearRoute(mx, mz) || onRoad(a, b)) continue;
-          if (f.t === 'wall') { addRibbon(a, b, 2.6, 0.55, wallCol); continue; }
+          if (f.t === 'wall') { const sW = T.nr.i * T.STEP; if (T.nr.lat < 0 && ((sW > 235 && sW < 376) || (sW > 876 && sW < 926))) continue; /* v123: zed vlevo s 235-376 stavi details.js podle fotek */ addRibbon(a, b, 2.6, 0.55, wallCol); continue; }
           // zabradli: dve tenke listy a sloupky po 3 m
           addRail(a, b, 0.95, 1.03, fenceCol); addRail(a, b, 0.55, 0.62, fenceCol);
           const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 3));
@@ -8209,6 +8293,26 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         const mm = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), qq = new THREE.Quaternion(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
         pl.forEach((q, i) => { pp.set(q[0], T.ground(q[0], q[1]), q[1]); mm.compose(pp, qq, one); ms.setMatrixAt(i, mm); });
         sc.add(ms);
+        // v120: dráty mezi sloupy (jako na fotkach z ulice) - 3 vodice s prohybem
+        {
+          const wp = [];
+          for (let i = 0; i < pl.length - 1; i++) {
+            const A = pl[i], Bq = pl[i + 1], d = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]);
+            if (d < 6 || d > 85) continue;
+            T.ground(A[0], A[1]); const nA = T.nr.i >= 0 && T.nr.d < 70; T.ground(Bq[0], Bq[1]); const nB = T.nr.i >= 0 && T.nr.d < 70;
+            if (!nA || !nB) continue;
+            const ya = T.ground(A[0], A[1]) + 8.6, yb = T.ground(Bq[0], Bq[1]) + 8.6, nx = -(Bq[1] - A[1]) / d, nz = (Bq[0] - A[0]) / d;
+            for (const o of [-0.7, 0, 0.7]) {
+              const N = 7;
+              for (let j = 0; j < N; j++) {
+                const t0 = j / N, t1 = (j + 1) / N, sg = (t) => -4 * (0.012 * d) * t * (1 - t);
+                wp.push(A[0] + (Bq[0] - A[0]) * t0 + nx * o, ya + (yb - ya) * t0 + sg(t0), A[1] + (Bq[1] - A[1]) * t0 + nz * o,
+                        A[0] + (Bq[0] - A[0]) * t1 + nx * o, ya + (yb - ya) * t1 + sg(t1), A[1] + (Bq[1] - A[1]) * t1 + nz * o);
+              }
+            }
+          }
+          if (wp.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); sc.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x23262b }))); }
+        }
         if (false && far.length) {
           const am = new THREE.InstancedMesh(cg, concrete, far.length);
           far.forEach((q, i) => { pp.set(q[0], T.ground(q[0], q[1]), q[1]); mm.compose(pp, qq, one); am.setMatrixAt(i, mm); });
@@ -8857,7 +8961,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     setStarter(mode, t, dt) {
       const S = this.starter; if (!S) return;
       let t0 = 0, t1 = 0;
-      if (mode === 1) { t0 = -1.55 - 0.55 * Math.sin(t * 9); t1 = 0; }
+      if (mode === 1) { t0 = -2.55 - 0.45 * Math.sin(t * 9); t1 = 0; } // v123: ruka mava nahore (drive vodorovne dopredu = vypadalo jako pistole)
       else if (mode === 2) { t0 = -3.0; t1 = -3.0; }
       const k = Math.min(1, (dt || 0.016) * 14);
       S.a0 += (t0 - S.a0) * k; S.a1 += (t1 - S.a1) * k;
@@ -8925,9 +9029,11 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     let vc = 0, ic = 0;
     for (const g of list) { vc += g.attributes.position.count; ic += g.index ? g.index.count : g.attributes.position.count; }
     const pos = new Float32Array(vc * 3), col = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), idx = new Uint32Array(ic);
+    const anyGy = list.some((g) => g.attributes.gy), gyv = anyGy ? new Float32Array(vc) : null;
     let vo = 0, io = 0;
     for (const g of list) {
       const c = g.attributes.position.count;
+      if (anyGy && g.attributes.gy) gyv.set(g.attributes.gy.array, vo);
       pos.set(g.attributes.position.array, vo * 3); nor.set(g.attributes.normal.array, vo * 3); col.set(g.attributes.color.array, vo * 3);
       if (g.index) for (let i = 0; i < g.index.count; i++) idx[io + i] = g.index.array[i] + vo; else for (let i = 0; i < c; i++) idx[io + i] = vo + i;
       vo += c; io += g.index ? g.index.count : c;
@@ -8936,6 +9042,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (anyGy) out.setAttribute('gy', new THREE.BufferAttribute(gyv, 1));
     out.setIndex(new THREE.BufferAttribute(idx, 1));
     return out;
   }
@@ -9108,6 +9215,10 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       }
     };
 
+    // v124: pneumatiky do vnitrku otocky (s ~1096)
+    for (const [s0, o] of [[1072, 7.2], [1080, 8.4], [1088, 9.4], [1096, 9.8], [1104, 9.4], [1112, 8.4], [1120, 7.2]]) tyres(s0, o, 3 + ((s0 / 8) | 0) % 2, false);
+    tyres(1092, 6.4, 2, true); tyres(1100, 6.4, 2, true);
+
     // ---------- značky, sloupy ----------
     const pole = (s, off, h, color) => cyl(s, off, 0.04, h, color || 0x6f757c, { seg: 8 });
     const sign = (s, off, type, h, yaw) => {
@@ -9230,13 +9341,15 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       }
     };
     // boční silnice: pás od bodu (s,off) pod úhlem (0 = podél trati, +PI/2 = doprava), dlouhý len, široký w
-    const sideRoad = (s, off, ang, len, w, color, lift) => {
+    const sideRoad = (s, off, ang, len, w, color, lift, flare) => {
+      flare = flare || 0;
       const f = fr(s, off), c = lin(color);
       const dx = Math.cos(f.psi + ang), dz = Math.sin(f.psi + ang), nx = -dz, nz = dx;
       { const q = [[-w * 0.7, 0], [w * 0.7, 0], [w * 0.7, len], [-w * 0.7, len]].map(([a, b]) => [f.x + dx * b + nx * a, f.z + dz * b + nz * a]); zones.push(q); }
-      const n = Math.ceil(len / 3), base0 = patchP.length / 3;
+      const n = Math.ceil(len / (flare ? 1.5 : 3)), base0 = patchP.length / 3;
       for (let i = 0; i <= n; i++) for (const sd of [-0.5, 0.5]) {
-        const x = f.x + dx * len * i / n + nx * w * sd, z = f.z + dz * len * i / n + nz * w * sd;
+        const fl = flare * Math.max(0, 1 - (len * i / n) / 10) * Math.sign(sd); // v121: rozsirene ustí (zaobleni rohu krizovatky)
+        const x = f.x + dx * len * i / n + nx * (w * sd + fl), z = f.z + dz * len * i / n + nz * (w * sd + fl);
         patchP.push(x, T.ground(x, z) + lift + 0.08, z); const k = 0.95 + rnd() * 0.08; patchC.push(c.r * k, c.g * k, c.b * k);
       }
       for (let i = 0; i < n; i++) { const a = base0 + i * 2; patchI.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -9247,8 +9360,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     // ======================================================================
     sign(2, -5.3, 'ped', 2.6);
     sign(2.5, -5.6, 'board', 2.2);
-    patch(-6, 60, -26, -7, 0x8c8c55, 0.03); // vysliapany travnik pro divaky
-    patch(-10, 64, -34, -3.6, 0x7d8450, 0.03);
+    patch(-6, 60, -26, -7, 0x8e8e89, 0.03); // v121: asfaltova plocha vlevo u startu (foto 0-2), ne travnik
+    patch(-10, 64, -34, -3.6, 0x84847f, 0.03);
     strip(22, 100, 5.6, 1.1, 0.08, 0x6e5b44, { plain: true });
     for (const s of [75, 112, 148, 186]) { lamp(s, -9.5, 7.5); tyres(s, -9.5, 4, false); }
     strip(26, 54, 5.4, 1.25, 0.35, 0xe2dac8, { cap: 0xefeadc, plain: true });
@@ -9259,7 +9372,77 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     // ======================================================================
     block(182, -4.6, 1.0, 0.8, 1.0, 0x8a867d, 0.3); // kamen u silnice (foto 7)
     // kamenná zeď vlevo
-    strip(292, 326, -4.7, 2.4, 0.55, 0x8f8574, { cap: 0x7d5b45, solid: true }); // stara kamenna zed s taskami (foto 12)
+    // v123: leva strana s 278-366 podle 6 srovnani (s 255 travnik, s 285 bily dum s dvermi, s 319 lomova zed a stodola s tmavou taskovou strechou, s 354 konec budov -> kamenna zed)
+    {
+      const flatWall = (s0, s1, off, topH, thick, color, opt) => { // zed s rovnou horni hranou (topH nad vyssim koncem), spodek zapusteny do terenu
+        opt = opt || {};
+        const yTop = Math.max(fr(s0, off).y, fr(s1, off).y) + topH;
+        if (opt.solid) SOL[off < 0 ? 'L' : 'R'].push([s0, s1]);
+        cur = opt.plain ? B : S;
+        try {
+          for (let s = s0; s < s1; s += 1.8) {
+            const m = Math.min(s + 0.9, s1 - 0.1), L = Math.min(2.1, s1 - s + 0.3), f = fr(m, off);
+            box(m, off, L, Math.max(0.6, yTop - f.y + 0.4), thick, color, { y: -0.4, shade: 0.93 + 0.1 * ((Math.floor(s) * 7) % 5) / 5 });
+          }
+        } finally { cur = B; }
+        return yTop;
+      };
+      // sedlova strecha: dve plochy (barva strechy) + dva stity (barva zdi); lokalni osy x podel trati, z napric, y=0 v urovni okapu
+      const tri = (pos, a, b, c, hint) => {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        if (nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
+        for (const q of [a, b, c]) pos.push(q[0], q[1], q[2], nx, ny, nz);
+      };
+      const mkGeo = (arr) => { const g = new THREE.BufferGeometry(), p3 = [], n3 = []; for (let i = 0; i < arr.length; i += 6) { p3.push(arr[i], arr[i + 1], arr[i + 2]); n3.push(arr[i + 3], arr[i + 4], arr[i + 5]); } g.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n3, 3)); return g; };
+      const gableRoof = (L, W, rh) => {
+        const x0 = -L / 2, x1 = L / 2, z0 = -W / 2, z1 = W / 2, R = [], E = [];
+        tri(R, [x0, 0, z0], [x1, 0, z0], [x1, rh, 0], [0, 1, -1]); tri(R, [x0, 0, z0], [x1, rh, 0], [x0, rh, 0], [0, 1, -1]);
+        tri(R, [x0, 0, z1], [x1, 0, z1], [x1, rh, 0], [0, 1, 1]); tri(R, [x0, 0, z1], [x1, rh, 0], [x0, rh, 0], [0, 1, 1]);
+        tri(E, [x0, 0, z0], [x0, 0, z1], [x0, rh, 0], [-1, 0, 0]); tri(E, [x1, 0, z0], [x1, 0, z1], [x1, rh, 0], [1, 0, 0]);
+        return { roof: mkGeo(R), ends: mkGeo(E) };
+      };
+      // strecha podle sklonu trati: okap v zadane vysce nad terenem u zdi, rz = sklon podel trati
+      const tiltRoof = (g, s0, s1, offWall, offRoof, eave, cRoof, cEnds) => {
+        const y0 = fr(s0, offWall).y + eave, y1 = fr(s1, offWall).y + eave, sm = (s0 + s1) / 2, th = Math.atan2(y1 - y0, s1 - s0);
+        const h = (y0 + y1) / 2 - fr(sm, offRoof).y;
+        part(g.roof, sm, offRoof, 0, 0, h, 0, cRoof, { shade: 0.95, rz: th });
+        part(g.ends, sm, offRoof, 0, 0, h, 0, cEnds, { rz: th });
+      };
+      // --- brana do dvora (s 269-275) a bily dum s tasovou strechou (s 276-303), koncove steny, komíny, dvere, okna
+      {
+        const x0 = 276, x1 = 303, offW = -5.6, offF = -5.4, eave = 3.15;
+        cur = B;
+        // brana: dva zdene sloupky s hlavicemi a dvoukridla dreveneho vrata, pod nimi cesta do dvora
+        for (const sp of [268.6, 275.0]) { box(sp, offW, 0.7, 2.5, 0.7, 0xe2ddcf, { y: -0.3 }); box(sp, offW, 0.86, 0.14, 0.86, 0xb9b3a4, { y: 2.2 }); box(sp, offW, 0.8, 0.5, 0.8, 0xb9b3a4, { y: -0.3 }); }
+        for (const [a, b] of [[269.15, 271.8], [271.8, 274.45]]) box((a + b) / 2, offW, b - a - 0.04, 2.0, 0.09, 0x7b5232, { y: 0.05 });
+        box(271.8, offW - 0.02, 5.6, 0.16, 0.16, 0x3f2a1a, { y: 2.05 });
+        strip(262, 268.3, offW, 1.3, 0.4, 0xe2ddcf, { plain: true, y: -0.3 });           // nizka zed vlevo od brany
+        patch(264, 278, -9.6, -3.9, 0x8d836a, 0.04);                                       // hlinena cesta do dvora
+        // dum
+        strip(x0, x1, offW, 3.3, 0.4, 0xeae6d9, { plain: true, solid: true, y: -0.3 });
+        strip(x0, x1, -5.5, 0.55, 0.5, 0xb9b3a4, { plain: true, y: -0.15 });                 // sokl
+        tiltRoof(gableRoof(x1 - x0 + 1.0, 8.6, 2.5), x0 - 0.5, x1 + 0.5, offF, -9.3, eave, 0xa5573f, 0xe0dbcc);
+        for (const xe of [x0 - 0.2, x1 + 0.2]) { // koncove steny (od fasady po zadni okap) az k okapu
+          const top = fr(xe, offF).y + eave, h = Math.max(1.2, top - fr(xe, -9.3).y + 0.9);
+          box(xe, -9.3, 0.4, h, 8.6, 0xe0dbcc, { y: -0.9 });
+        }
+        box(x0 + 13.5, -9.3, x1 - x0, 1.0, 0.4, 0xe0dbcc, { y: -0.6, c: -4.1 });       // zadni zed (aby strecha nelitala)
+        for (const sc_ of [282, 296]) { // komíny
+          const yr = fr(sc_, offF).y + eave + 2.1, ch = 1.7;
+          box(sc_, -8.7, 0.7, ch, 0.7, 0xd6cfbd, { y: yr - fr(sc_, -8.7).y }); box(sc_, -8.7, 0.9, 0.12, 0.9, 0x6b5f52, { y: yr - fr(sc_, -8.7).y + ch });
+        }
+        box(289.5, -5.37, 1.1, 2.1, 0.09, 0x5b3b22, {});                         // dvere
+        box(289.5, -5.38, 1.4, 2.3, 0.07, 0xd9d4c6, {});                         // osteni dveri
+        for (const sw of [280, 284.2, 294.6, 299]) { box(sw, -5.38, 1.35, 1.35, 0.07, 0xf4f1e8, { y: 1.05 }); box(sw, -5.36, 1.05, 1.05, 0.09, 0x3a4550, { y: 1.2 }); }
+      }
+      // --- lomovy kamen + stodola s tmavou taskovou strechou (s 304-352)
+      {
+        strip(304, 352, -4.7, 2.1, 0.6, 0x958c7e, { solid: true, y: -0.3 });
+        tiltRoof(gableRoof(49.2, 10.6, 2.9), 303.5, 352.5, -4.4, -9.3, 2.0, 0x6a3d31, 0x8d8475);
+        strip(352, 366, -4.6, 1.6, 0.6, 0x8a8173, { solid: true, y: -0.3 });
+      }
+    }
     bale(334, 4.9, 'up'); bale(341, 6.4, 'ac'); bale(349, 5.2, 'up'); bale(356, 6.8, 'al');
     // dům s taškovou střechou sklopenou k silnici (foto 6-7)
     // v113: mensi stary dum se stitem kolmo k silnici (misto dlouhe budovy navazujici na zed)
@@ -9286,6 +9469,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     box(474, -4.6, 0.5, 1.9, 0.5, 0xa7a398);
     // plot na zacatku obory a staveni (foto 23-24)
     for (let s = 566; s < 612; s += 4.4) { stone(() => { box(s, -4.9, 0.5, 1.5, 0.5, 0x9a8f7c, { shade: 0.95 }); box(s, -4.9, 0.62, 0.16, 0.62, 0xe6e2d6, { y: 1.5 }); }); }
+    // v121: pletivo mezi kamennymi sloupky (foto 19-24)
+    mesh(474, 566, -4.7, 1.5, 3); mesh(566, 612, -4.9, 1.5, 3);
     // Zizkuv dub: mohutny dutý kmen, rozložitá koruna, dřevěná kaplicka-schránka s obrázkem
     {
       const s0 = 505, o0 = -11;
@@ -9326,35 +9511,58 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     // levý chodník podél budovy
     strip(676, 872, -5.3, 0.14, 1.4, 0x9a998f, { plain: true });
     // parkoviště vpravo (asfalt + štěrk)
-    patch(708, 800, 6.2, 26, 0x716f6a, 0.04);
-    patch(708, 800, 4.3, 6.2, 0x7e7b72, 0.035);
+    // v121: parkoviste vpravo s 708-800 zruseno (podle fotek je tam travnik s velkymi stromy)
     const lot = [[718, 12, 0xa9322a], [722, 16.5, 0x24456f], [727, 13, 0x1b1d20], [733, 17, 0x2f6fb0], [740, 12.5, 0x585d63], [746, 17, 0x77797c], [752, 13, 0xb12a2e], [758, 18, 0x1d1f23], [764, 13.5, 0x9aa0a6], [770, 19, 0xb61f25]];
-    lot.forEach(([s, o, c], i) => car(s, o, (i % 2 ? 0.15 : -0.1) + Math.PI / 2 * (i % 3 === 0 ? 0 : 1), c));
-    car(772, 10, Math.PI / 2, 0xf1f1ee, 'van'); car(780, 10.5, Math.PI / 2 - 0.1, 0xe9e9e6, 'van');
-    tyres(722, 6.5, 2, false, true); tyres(768, 6.4, 4, false); tyres(771, 8.2, 1, false, true);
-    cyl(769, 7.8, 0.22, 0.5, 0xe9e9e6, { seg: 8 });
+    if (false) lot.forEach(([s, o, c], i) => car(s, o, (i % 2 ? 0.15 : -0.1) + Math.PI / 2 * (i % 3 === 0 ? 0 : 1), c));
+
     // rozšířená asfaltová plocha vpravo před zastávkou
     patch(796, 906, 3.4, 9.5, 0x5d5f61, 0.035);
     // betonové zábrany vpravo, kulatý balík na špičce ostrůvku
     bale(819, 4.6, 'up');
     for (let s = 829; s < 868; s += 2.6) jersey(s, 5.1, 0.03);
     for (let s = 884; s < 918; s += 2.6) jersey(s, 6.0 + (s - 884) * 0.03, 0.06);
+    // v124: parkoviste vpravo s 806-874 podle fotek (s 803, 836): asfalt, rada aut, dodavky, znacka P, schody nahoru do travniku, pneumatiky, kose
+    patch(804, 874, 9.5, 30, 0x66686a, 0.04);
+    addZone(804, 874, 8.5, 32);
+    {
+      const cs = [[808, 17.5, 0x9aa0a6], [812.4, 17.2, 0x1f3f7a], [816.8, 17.6, 0xa8201f], [821.2, 17.3, 0x1d1f23], [825.6, 17.5, 0xd9dadb], [830, 17.2, 0x6d7278], [834.4, 17.6, 0x9c1f26], [838.8, 17.3, 0x2c5f9e], [843.2, 17.5, 0x1d1f23], [847.6, 17.4, 0xb9bcc0], [852, 17.6, 0x8e949a]];
+      cs.forEach(([ss, o, c], i) => car(ss, o, Math.PI / 2 + (i % 2 ? 0.05 : -0.04), c));
+      car(803, 25, Math.PI / 2, 0xe8e8e6, 'van'); car(808, 26, Math.PI / 2 - 0.04, 0xe2e3e4, 'van');
+      car(836, 27, Math.PI / 2 + 0.05, 0x9aa0a6); car(842, 27.5, Math.PI / 2, 0x1f3f7a);
+      // znacka P
+      pole(806, 9.0, 2.2); box(806, 9.0, 0.05, 0.6, 0.6, 0x1f5fb5, { a: 0.05, y: 1.6 });
+      box(806, 9.0, 0.06, 0.36, 0.07, 0xf1f1f1, { a: 0.07, y: 1.76, c: -0.07 }); box(806, 9.0, 0.06, 0.07, 0.24, 0xf1f1f1, { a: 0.07, y: 2.05, c: 0.02 }); box(806, 9.0, 0.06, 0.07, 0.24, 0xf1f1f1, { a: 0.07, y: 1.9, c: 0.02 }); box(806, 9.0, 0.06, 0.23, 0.07, 0xf1f1f1, { a: 0.07, y: 1.9, c: 0.11 });
+      // schody nahoru do travniku (beton, 7 stupnu)
+      for (let i = 0; i < 7; i++) box(814, 10.5 + i * 0.55, 2.2, 0.17 * (i + 1), 0.55, 0xa9a79f, { shade: 0.95 + 0.04 * (i % 2) });
+      box(814, 9.95, 2.2, 0.12, 0.5, 0x9a988f, {});
+      tyres(811, 9.6, 3, false); tyres(817.6, 14.6, 2, true);
+      cyl(820.5, 10.4, 0.32, 0.95, 0x2b2d2f, {}); cyl(821.4, 10.5, 0.32, 0.95, 0x2b2d2f, {});
+    }
     // informační tabule u zastávky
     box(852, 9.8, 0.1, 1.3, 1.0, 0xd8d3c4, { y: 0.8 }); pole(852.4, 9.4, 1.0); pole(852.4, 10.2, 1.0);
     box(857, 10.2, 0.1, 1.2, 0.9, 0xc9d8de, { y: 0.8 }); pole(857.4, 9.8, 1.0); pole(857.4, 10.6, 1.0);
-    // kamenna brana (pruchod do budovy, foto 30-31): zdi, sloupy, schodkovy oblouk, tmavy otvor
+    // v124: brana zamku podle fotek (s 733, 759): omitnuty portal s polokruhovym obloukem, tvarovany stit, zavrena drevena vrata; zed 3,2 m s sedym krytem
     {
-      const sA = 770, oA = -4.6, cs = 0xa8a190;
-      strip(756, 764.6, oA, 3.2, 0.7, 0xb2aa98, { solid: true }); strip(775.4, 782, oA, 3.2, 0.7, 0xb2aa98, { solid: true });
-      stone(() => {
-        box(764.9, oA, 1.0, 3.3, 0.95, cs, {}); box(775.1, oA, 1.0, 3.3, 0.95, cs, {});
-        box(sA, oA, 10.8, 0.45, 0.95, cs, { y: 3.2 });
-        box(sA, oA, 8.4, 0.4, 0.95, cs, { y: 3.6 });
-        box(sA, oA, 5.4, 0.4, 0.95, cs, { y: 4.0 });
-        box(sA, oA, 2.8, 0.4, 0.95, cs, { y: 4.4 });
-      });
-      box(sA, oA - 0.5, 9.0, 3.2, 0.2, 0x3a3733, { c: 0 }); // tmavy otvor pruchodu (ne uplne cerny)
-      box(sA, oA - 3.2, 9.0, 3.2, 0.2, 0x6b655a, { c: 0 }); // svetlejsi zadni stena pruchodu
+      const sA = 770, oA = -4.6, plc = 0xc9c3b1;
+      strip(745, 766.2, oA, 3.2, 0.6, plc, { solid: true, plain: true }); strip(773.8, 800, oA, 3.2, 0.6, plc, { solid: true, plain: true });
+      strip(745, 766.2, oA, 0.16, 0.8, 0xb3ad9d, { plain: true, y: 3.2 }); strip(773.8, 800, oA, 0.16, 0.8, 0xb3ad9d, { plain: true, y: 3.2 }); // kryt zdi
+      strip(745, 766.2, oA, 0.5, 0.68, 0x9e9784, { plain: true }); strip(773.8, 800, oA, 0.5, 0.68, 0x9e9784, { plain: true });                  // sokl
+      SOL.L.push([766.2, 773.8]);
+      const W2 = 3.8, R = 1.8, yb = -0.8, ys = 2.6;
+      const sh = new THREE.Shape();
+      sh.moveTo(-W2, yb); sh.lineTo(-R, yb); sh.lineTo(-R, ys); sh.absarc(0, ys, R, Math.PI, 0, true); sh.lineTo(R, yb); sh.lineTo(W2, yb); sh.lineTo(W2, 3.2);
+      sh.bezierCurveTo(2.7, 3.3, 1.9, 4.9, 0, 4.9); sh.bezierCurveTo(-1.9, 4.9, -2.7, 3.3, -W2, 3.2); sh.lineTo(-W2, yb);
+      const pg = new THREE.ExtrudeGeometry(sh, { depth: 0.66, bevelEnabled: false, curveSegments: 14 }); pg.translate(0, 0, -0.33);
+      cur = B; part(pg, sA, oA, 0, 0, 0, 0, plc, { shade: 0.97 });
+      // osteni oblouku (svetlejsi prstenec) a zavrena drevena vrata zapustena do oblouku
+      const rg = new THREE.Shape(); rg.moveTo(-R - 0.22, yb); rg.lineTo(-R - 0.22, ys); rg.absarc(0, ys, R + 0.22, Math.PI, 0, true); rg.lineTo(R + 0.22, yb); rg.lineTo(R, yb); rg.lineTo(R, ys); rg.absarc(0, ys, R, 0, Math.PI, false); rg.lineTo(-R, yb); rg.lineTo(-R - 0.22, yb);
+      const rgG = new THREE.ExtrudeGeometry(rg, { depth: 0.08, bevelEnabled: false, curveSegments: 14 }); rgG.translate(0, 0, 0.33);
+      part(rgG, sA, oA, 0, 0, 0, 0, 0xe4dfcf, {});
+      const gs = new THREE.Shape(); gs.moveTo(-R, -0.3); gs.lineTo(R, -0.3); gs.lineTo(R, ys); gs.absarc(0, ys, R, 0, Math.PI, false); gs.lineTo(-R, -0.3);
+      const gG = new THREE.ExtrudeGeometry(gs, { depth: 0.12, bevelEnabled: false, curveSegments: 14 }); gG.translate(0, 0, -0.22);
+      part(gG, sA, oA, 0, 0, 0, 0, 0x6f3b2b, { shade: 0.95 });
+      box(sA, oA - 0.02, 0.07, 3.6, 0.16, 0x2f1c14, { c: 0.02, y: -0.1 });                       // spara kridel
+      for (const yy of [0.8, 1.8, 2.7]) box(sA, oA - 0.02, 3.4, 0.08, 0.16, 0x2f1c14, { c: 0.02, y: yy }); // pricle
     }
     lamp(840, -5.3, 7.5);
     // boční silnice vlevo pod kterou bývá štěrková plocha (foto 23)
@@ -9396,7 +9604,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     patch(1330, 1500, 4.3, 5.9, 0xb0aca0, 0.07);
     strip(1424, 1470, 5.6, 1.1, 0.1, 0x4d443b, { plain: true }); // tmavy drevenny plot
     box(1450, -9, 0.2, 1.6, 6.0, 0xd9d6cb, { y: 1.2 }); box(1450, -9, 0.22, 0.45, 5.6, 0xa6342f, { y: 1.6, c: 0 }); box(1450, -9, 0.22, 0.3, 3.4, 0x3b5f94, { y: 2.25, c: -0.9 }); pole(1450, -6.2, 1.8, 0x555a60); pole(1450, -11.8, 1.8, 0x555a60);
-    strip(1440, 1526, -10.5, 1.8, 0.1, 0x6f7d8c, { plain: true }); // betonovy plot dal od silnice (foto 60)
+    strip(1440, 1526, -10.5, 1.8, 0.1, 0xbcbcb6, { plain: true }); strip(1440, 1526, -10.6, 1.4, 0.05, 0x23272b, { plain: true, y: 1.8 }); // betonovy plot dal od silnice (foto 60)
     strip(1510, 1538, 9.5, 1.8, 0.1, 0x9d9e98, { plain: true });
     lamp(1415, -5.0, 8.5); lamp(1472, -5.0, 8.5); lamp(1520, -5.0, 8.5);
     bale(1426, 4.9, 'up'); bale(1504, 4.7, 'up');
@@ -9408,13 +9616,14 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     //  8) POLE A SOLÁRNÍ PARK (foto 39-53): panelový plot, sloupky, křižovatky, balíky, značky
     // ======================================================================
     // krizovatka silnic (1705-1730): ulice vlevo i vpravo
-    sideRoad(1717, -3.0, -Math.PI / 2, 42, 5.6, 0x66686b, 0.045); sideRoad(1717, 3.0, Math.PI / 2, 42, 5.6, 0x66686b, 0.045);
+    sideRoad(1717, -3.0, -Math.PI / 2, 42, 5.0, 0x66686b, 0.045, 3.4); sideRoad(1717, 3.0, Math.PI / 2, 42, 5.0, 0x66686b, 0.045, 3.4);
+    // v121: betonovy sloup s traverzou a dratem u krizovatky (foto z ulice), vpravo u odbocky
+    utilPole(1708, 11.5); box(1708, 11.5, 0.12, 0.12, 2.2, 0x6b5a44, { y: 7.9 }); box(1708, 11.5, 0.05, 0.05, 1.8, 0x1c1f23, { y: 8.08 });
     tyres(1582, -3.9, 5, false);
     for (let s = 1560; s < 2062; s += 50) { box(s, HW + 1.6, 0.1, 1.0, 0.1, 0xf1f1ec); box(s, HW + 1.6, 0.12, 0.12, 0.12, 0xa6342f, { y: 0.7 }); }
     for (let s = 1585; s < 2062; s += 50) { box(s, -(HW + 1.6), 0.1, 1.0, 0.1, 0xf1f1ec); box(s, -(HW + 1.6), 0.12, 0.12, 0.12, 0xa6342f, { y: 0.7 }); }
     // křižovatka vpravo (foto 43-45) s balíky a pytli
     sideRoad(1742, 3.4, 0.95, 44, 5.4, 0x66686b, 0.045);
-    patch(1712, 1748, 4.0, 14, 0x8f8a7a, 0.04);
     for (const [s, o, m] of [[1716, 6.6, 'ac'], [1719.5, 6.8, 'ac'], [1723, 6.7, 'ac'], [1733, 8.8, 'up']]) bale(s, o, m);
     for (const [s, o, c] of [[1728, 9.5, 0xa6342f], [1729.2, 10.2, 0x2f8a3a], [1727.5, 10.4, 0x3b5f94], [1730.5, 9.6, 0xd5b02c]]) box(s, o, 0.6, 0.55, 0.6, c, { shade: 0.95 });
     bale(1769, -4.8, 'ac'); bale(1772.2, -5.0, 'ac');
@@ -9429,9 +9638,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     part(GEO.box, 1459, 23, 0, 3.0, 5.7, 0, 0x7a3e2e, { rx: 0.34, sx: 38.5, sy: 0.25, sz: 7.0 });
     for (let s = 1442; s < 1476; s += 4.2) part(GEO.box, s, 23, 0, -3.0, 5.85, 0, 0x1f2c44, { rx: -0.34, sx: 3.8, sy: 0.08, sz: 4.4 });
     // betonovy plot z panelu vpravo
-    strip(1510, 1575, 9.5, 2.0, 0.18, 0xa7a49c, { solid: true });
+    strip(1510, 1575, 9.5, 2.0, 0.18, 0xb9b8b1, { solid: true, plain: true });
     // kamenna zed vlevo za cilovou rovinkou (s 1405-1440)
-    strip(1405, 1442, -9.5, 2.2, 0.5, 0x8c7a66, { solid: true });
+    strip(1335, 1442, -9.0, 1.9, 0.1, 0xc4c5c0, { plain: true }); // v120: betonovy plotovy dilec (foto 100-102)
     // distancni tabule "200" po obou stranach
     for (const o of [-6.8, 6.8]) {
       box(1572, o, 0.08, 1.7, 0.5, 0xf2f0ea, { y: 0.5, shade: 1.0 });
@@ -9439,6 +9648,13 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       box(1572, o, 0.06, 0.5, 0.06, 0x555555, {});
     }
     chainFence(1790, 2062, -7.2, 0x777c82, 8);
+    // v120: solarni elektrarna tesne za plotem vlevo (foto 150-167): rady nakloněných panelu
+    for (const [o, ph] of [[-11.2, 0], [-16.6, 2.3], [-22.0, 0], [-27.4, 2.3]]) {
+      for (let s = 1800 + ph; s < 2050; s += 4.7) {
+        part(GEO.box, s, o, 0, 0, 1.35, 0, 0x2a4585, { rx: -0.42, sx: 4.5, sy: 0.07, sz: 3.7, shade: 0.9 + 0.1 * ((Math.floor(s) * 7) % 5) / 5 });
+        part(GEO.box, s, o, 0, 0.3, 0.55, 0, 0x8a8f94, { sx: 0.12, sy: 1.1, sz: 0.12 });
+      }
+    }
     tyres(1965, -6.4, 2, false, true);
     utilPole(2000, -8);
     // sloupy vedeni a orientacni body v dlouhe rovince pred cilem (video: okoli je prazdne, oko potrebuje paralaxu)
@@ -9479,7 +9695,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         part(GEO.cyl8, s, off, 0, 0, 1.6 * kh, yaw, hairC[(rnd() * hairC.length) | 0], { sx: 0.12 * kh, sz: 0.12 * kh, sy: 0.07 * kh });        // vlasy
         if (flag) { // ruka s tyci a vlajkou
           part(GEO.cyl8, s, off, 0, flag * 0.45, 1.1 * k, 0, 0x8b1a14, { sx: 0.02, sz: 0.02, sy: 2.3 });
-          part(GEO.box, s, off, 0, flag * 0.3, 1.3 * k, yaw, vest, { sx: 0.1, sy: 0.1, sz: 0.5 });
+          part(GEO.box, s, off, 0, flag * 0.36, 1.4 * k, yaw, vest, { sx: 0.09, sy: 0.55, sz: 0.09 });   // v122: zvednuta ruka drzi tyc (drive vodorovny blok pripominal zbran)
+          part(GEO.box, s, off, 0.42, flag * 0.45, 2.15 * k, 0, 0xf1f1ee, { sx: 0.84, sy: 0.5, sz: 0.02 });      // ctvrtkova vlajka
+          for (const [da, dh] of [[0.21, 0.125], [0.63, 0.125], [0.42, -0.125]]) part(GEO.box, s, off, da, flag * 0.45 + 0.012, (2.15 + dh) * k, 0, 0x151518, { sx: 0.21, sy: 0.25, sz: 0.02 });
         }
         return f;
       };
@@ -9535,14 +9753,19 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       crowd(590, 665, 8.5, 13.5, 0.5); crowd(1030, 1110, 7.5, 12, 0.6); crowd(60, 120, -15, -9, 0.4); // diváci na svazích podle videa z kamery
       crowd(826, 930, -11.5, -7.8, 0.9); crowd(826, 930, 7.6, 11, 0.7); // nejvic divaku byva u sikany u autobusove zastavky
 
-      // --- autobusova zastavka s pristreskem vlevo (video 2)
+      // --- v124: autobusova zastavka vpravo podle fotky (s 878): hlinikova konstrukce, sklenene steny, lavicka, znacka
       {
-        const s0 = 874, o0 = -6.4;
-        stone(() => box(s0, o0, 3.0, 2.3, 0.12, 0x8d877b, { c: -0.5 }));
-        box(s0, o0, 3.3, 0.1, 1.5, 0x4a5058, { y: 2.3, c: 0 });
-        for (const a of [-1.5, 1.5]) box(s0, o0, 0.08, 2.3, 0.08, 0x4a5058, { a, c: 0.65 });
-        box(s0, o0, 2.4, 0.08, 0.5, 0x7a4a2c, { y: 0.45, c: -0.2 });
-        box(s0, o0, 0.05, 1.0, 0.7, 0xe9e9e1, { y: 1.1, c: -0.43, a: 0.0 });
+        const s0 = 874, o0 = 9.0, fr_ = 0xb7bcc1, gl = 0xa9c7cf;
+        patch(866, 884, 6.4, 11.8, 0xb5b4ae, 0.05);                                   // dlazdeny nastupiste
+        box(s0, o0, 4.6, 0.09, 1.7, 0x5d6267, { y: 2.45 });                           // plocha strecha
+        box(s0, o0, 4.8, 0.05, 1.9, 0x7a7f84, { y: 2.54 });
+        for (const a of [-2.25, -0.75, 0.75, 2.25]) box(s0, o0, 0.09, 2.45, 0.09, fr_, { a, c: 0.8 });      // stojky vzadu
+        for (const a of [-2.25, 2.25]) box(s0, o0, 0.09, 2.45, 0.09, fr_, { a, c: -0.8 });                    // predni stojky
+        for (const a of [-1.5, 0, 1.5]) box(s0, o0, 1.42, 1.9, 0.04, gl, { a, c: 0.82, y: 0.35 });             // zadni sklo
+        for (const sg of [-1, 1]) box(s0, o0, 0.04, 1.9, 1.5, gl, { a: sg * 2.25, c: 0, y: 0.35 });           // boky
+        box(s0, o0, 3.0, 0.07, 0.45, 0x8b8f92, { y: 0.48, c: 0.45 });                                           // lavicka
+        box(s0, o0, 0.6, 0.9, 0.05, 0xd8d3c4, { a: 1.6, c: 0.7, y: 0.9 });                                       // jizdni rad bez textu
+        pole(s0 + 5.2, 7.0, 2.6); box(s0 + 5.2, 7.0, 0.05, 0.5, 0.5, 0x1f5fb5, { a: 0.05, y: 2.0 }); box(s0 + 5.2, 7.0, 0.06, 0.24, 0.3, 0xf1f1f1, { a: 0.07, y: 2.12 });
       }
     // ---------- v111: dolad podle realneho zaznamu ----------
     // hairpiny: cervenobile malovane stohy pneumatik (s~670 vpravo, s~1390 vlevo)
@@ -9740,6 +9963,8 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     if (i < 0) return true;
     const s = i * T.STEP;
     if (s > 50 && s < 215 && d < 32) { const sd0 = ((x - T.X[i]) * (-Math.sin(T.PSI[i])) + (z - T.Z[i]) * Math.cos(T.PSI[i])) > 0 ? 1 : -1; if (sd0 < 0) return false; }
+    if (s >= 690 && s <= 850 && d < 45 && ((x - T.X[i]) * (-Math.sin(T.PSI[i])) + (z - T.Z[i]) * Math.cos(T.PSI[i])) > 0) return hsh(x, z) < 0.18; // v121: vpravo travnik s velkymi stromy (foto 47-56)
+    if (s >= 1064 && s <= 1192 && d < 70) return hsh(x, z) < 0.13; // v120: vlasenka je podle fotek otevrena, jen ridke stromy
     if (s < 1390) return true;
     if (d > 70) return hsh(x, z) < 0.45; // dálka: remízky a lesíky na obzoru
     const side = ((x - T.X[i]) * (-Math.sin(T.PSI[i])) + (z - T.Z[i]) * Math.cos(T.PSI[i])) > 0 ? 1 : -1;
@@ -10164,6 +10389,9 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     vehicle: 'fwd', assist: 0.5, manual: false, quality: DV.isTouchDevice ? 0 : 1, camera: 0,
     units: 'kmh', ghost: true, hud: true, dash: 1, video: false, pracS: 0, pracV: 0, name: 'KOPEC 1', log: true, gauges: 'dig', models: 'my',
   }, S.get('settings', {}));
+  DV.railsOff = settings.rails === false;
+  // jen pro testovani: ?poloha=1 v adrese zapne vypis polohy na trati (m) do HUD a videa, ?poloha=0 ho vypne
+  { const m = /[?&]poloha(?:=(\d))?/.exec(location.search); if (m) { settings.pos = m[1] !== '0'; try { S.set('settings', settings); } catch (e) {} } }
   DV.detailModels = settings.models === 'det';
   DV.photo = settings.photo === true || window.__PHOTO === 1;
   const saveSettings = () => S.set('settings', settings);
@@ -10220,7 +10448,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     car = new DV.Car(vehicle());
     car.assist = settings.assist; car.autoShift = !settings.manual;
     el.hud = $('hud'); el.touch = $('touch');
-    for (const k of ['hTime', 'hBest', 'hDelta', 'hSplit', 'hGear', 'hSpd', 'hUnit', 'hRpm', 'hGauge', 'hInfo', 'hMid', 'hLights', 'flagC', 'hWarn', 'mini', 'tele']) el[k] = $(k);
+    for (const k of ['hTime', 'hBest', 'hDelta', 'hSplit', 'hPos', 'hGear', 'hSpd', 'hUnit', 'hRpm', 'hGauge', 'hInfo', 'hMid', 'hLights', 'flagC', 'hWarn', 'mini', 'tele']) el[k] = $(k);
     I.mountTouch(el.touch);
     menu = new DV.Menu($('menu'), $('hints'));
     I.onPadChange = (on) => { DV.toast(on ? 'Gamepad připojen' : 'Gamepad odpojen'); if (menu.open) menu.hints(); };
@@ -10305,7 +10533,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 119).',
+    sub: () => 'Závody v prohlížeči (verze 124).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -10382,6 +10610,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       { t: 'sel', label: 'Zobrazení HUD', opts: () => ['Plné', 'Minimální'], get: () => (settings.hud ? 'Plné' : 'Minimální'), set: (v) => { settings.hud = v === 'Plné'; saveSettings(); } },
       { t: 'sel', label: 'Palubní deska (G, plyn, brzda)', opts: () => ['Vypnuto', 'Lehká', 'Plná'], get: () => ['Vypnuto', 'Lehká', 'Plná'][settings.dash | 0], set: (v) => { settings.dash = ['Vypnuto', 'Lehká', 'Plná'].indexOf(v); saveSettings(); } },
       ...(DV.video.supported ? [{ t: 'sel', label: 'Video jízdy (uložit po cíli)', opts: () => ['Vypnuto', 'Zapnuto'], get: () => (settings.video ? 'Zapnuto' : 'Vypnuto'), set: (v) => { settings.video = v === 'Zapnuto'; saveSettings(); if (settings.video) DV.toast('Nahrává se každá jízda včetně zvuku a palubní desky. Na slabším telefonu může hra zpomalit.', 4500); } }] : []),
+      { t: 'sel', label: 'Svodidla', opts: () => ['Zapnuto', 'Vypnuto'], get: () => (settings.rails === false ? 'Vypnuto' : 'Zapnuto'), set: (v) => { settings.rails = v === 'Zapnuto'; DV.railsOff = !settings.rails; try { const w = DV.game && DV.game.world; if (w && w.rails) w.rails.forEach(o => { o.visible = settings.rails; }); } catch (e) {} saveSettings(); } },
       { t: 'sel', label: 'Záznam jízdy (CSV)', opts: () => ['Zapnuto', 'Vypnuto'], get: () => (settings.log !== false ? 'Zapnuto' : 'Vypnuto'), set: (v) => { settings.log = v === 'Zapnuto'; DV.runlog.enabled = settings.log; saveSettings(); } },
       { t: 'btn', label: 'Jméno hráče (na SPZ)', val: () => settings.name || '', fn: askName },
       { t: 'btn', label: 'Zpět', fn: () => menu.pop() },
@@ -10729,7 +10958,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     DV.runlog.enabled = settings.log !== false;
     if (statRun && tRun > 2) DV.stats.end(settings.vehicle, false, 0);
     statRun = false; crashCool = 0;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 119 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 124 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 3 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
@@ -11067,7 +11296,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     const mph = settings.units === 'mph';
     return { t: crossed || state === 'finish' ? DV.fmtTime(state === 'finish' && result ? result.t : tRun) : DV.fmtTime(0), spd: Math.max(0, speedFmt(Math.abs(car.u))), unit: mph ? 'mph' : 'km/h',
       gear: car.reverse ? 'R' : car.hasGears ? String(car.gear) : '', rpm: clamp(car.rpm / car.def.rpmMax, 0, 1), thr: I.state.throttle || 0, brk: I.state.brake || 0, gLat: state === 'countdown' ? 0 : (car.gLatT != null ? car.gLatT : car.gLat) || 0, gLong: state === 'countdown' ? 0 : car.gLong || 0,
-      name: vehicle().name, best: best ? DV.fmtTime(best.t) : '', wm: wmAlpha() };
+      name: vehicle().name, best: best ? DV.fmtTime(best.t) : '', wm: wmAlpha(), pos: settings.pos ? 's ' + Math.round(car.s) + ' m' : '' };
   }
   let teleT = 0, touchIdle = 0;
   document.addEventListener('pointerdown', () => { touchIdle = 0; el.touch && el.touch.classList.remove('idle'); }, true);
@@ -11077,6 +11306,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       el.tele.classList.remove('hide');
       if (teleT++ % 2 === 0) { const d = dashData(); DV.video.push(d); DV.video.drawLive(el.tele, d, settings.dash); }
     } else el.tele.classList.add('hide');
+    setTxt('hPos', settings.pos && car ? 's ' + Math.round(car.s) + ' m' : '');
     setTxt('hTime', crossed || state === 'finish' ? DV.fmtTime(state === 'finish' && result ? result.t : tRun) : DV.fmtTime(0));
     if (hudT % 6 === 0) setTxt('hSpd', String(Math.max(0, speedFmt(Math.abs(car.u)))));   // cislo jen 10x za sekundu, at neprobliká
     setTxt('hUnit', settings.units === 'mph' ? 'mph' : 'km/h');
