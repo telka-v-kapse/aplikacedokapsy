@@ -7702,9 +7702,27 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     async buildTrees() {
       const rnd = DV.rng(2024);
       const geoB = this.broadleafGeometry(), geoC = this.treeGeometry(), geoS = this.bushGeometry();
-      const mkMesh = (geo, max) => new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), max);
+      // v125: vitr ve stromech - houpani koruny vertex shaderem (kmen se skoro nehybe, koruna a vetve vic)
+      const windT = this.windTime || (this.windTime = { value: 0 });
+      const mkMesh = (geo, max, amp) => {
+        const mt = new THREE.MeshLambertMaterial({ vertexColors: true });
+        mt.onBeforeCompile = (sh) => {
+          sh.uniforms.uTime = windT;
+          sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+            `#include <begin_vertex>
+            float wh = clamp(position.y / 11.0, 0.0, 1.0);
+            vec3 wip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+            float wph = wip.x * 0.21 + wip.z * 0.17;
+            float wg = sin(uTime * 0.9 + wip.x * 0.03 + wip.z * 0.025) * 0.5 + 0.5;
+            float sw = (sin(uTime * 1.25 + wph) * 0.55 + sin(uTime * 2.3 + wph * 1.6) * 0.25 + wg * 0.7) * ${amp.toFixed(3)};
+            float fl = sin(uTime * 5.0 + position.x * 1.7 + position.z * 1.3 + position.y * 0.9) * 0.05 * wh;
+            transformed.x += (sw * wh * wh + fl) * 1.0;
+            transformed.z += (sw * wh * wh * 0.6 + fl * 0.7);`);
+        };
+        return new THREE.InstancedMesh(geo, mt, max);
+      };
       const LIM = 9000;
-      const mB = mkMesh(geoB, LIM), mC = mkMesh(geoC, 2200), mS = mkMesh(geoS, 6000);
+      const mB = mkMesh(geoB, LIM, 0.55), mC = mkMesh(geoC, 2200, 0.32), mS = mkMesh(geoS, 6000, 0.12);
       const cnt = { B: 0, C: 0, S: 0 };
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
       const col = new THREE.Color();
@@ -9022,7 +9040,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       if (this.horizon) this.horizon.position.set(this.camera.position.x, this.camera.position.y + 24, this.camera.position.z);
     }
 
-    render() { if (this.grassTime) this.grassTime.value = performance.now() / 1000; this.renderer.render(this.scene, this.camera); }
+    render() { if (this.windTime) this.windTime.value = performance.now() / 1000; if (this.grassTime) this.grassTime.value = performance.now() / 1000; this.renderer.render(this.scene, this.camera); }
   }
 
   function mergeGeo(list) {
@@ -10021,6 +10039,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
         q.copy(p).addScaledVector(n, r);
         G.pos.push(q.x, q.y, q.z); G.nor.push(n.x, n.y, n.z);
         G.col.push(col[0], col[1], col[2]);
+        G.uv.push(k / seg * 2, ring ? len / 1.6 : 0);
       }
     }
     for (let k = 0; k < seg; k++) { const a = base + k, b = base + k + 1, c = base + seg + 1 + k, d = base + seg + 2 + k; G.idx.push(a, c, b, b, c, d); }
@@ -10053,6 +10072,11 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       px = nx; py = ny; pz = nz; top.push([px, py, pz]);
     }
     while (top.length < 3) top.push(top[top.length - 1]);
+    // v127: kořenové náběhy (u paty kmene)
+    if (!far && spec.br > 0) for (let k = 0; k < 5; k++) {
+      const aa = k / 5 * 6.283 + rnd() * 0.8, rl = r0 * (2.6 + rnd() * 1.6);
+      addTube(TR, new V(0, 0.55 + rnd() * 0.3, 0), new V(Math.cos(aa) * rl, -0.22, Math.sin(aa) * rl), r0 * 0.55, r0 * 0.16, 4, dark, dark);
+    }
     // vetve do koruny
     const crownC = new V(px * 0.7, cy, pz * 0.7);
     for (let b = 0; b < (far ? 0 : spec.br); b++) {
@@ -10061,8 +10085,53 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       const e = new V(p[0] + Math.cos(a) * L, p[1] + 0.8 + rnd() * 1.6, p[2] + Math.sin(a) * L);
       addTube(TR, new V(p[0], p[1] - 0.8, p[2]), e, 0.07, 0.025, 4, bk, bk);
     }
-    // koruna: listove karty v elipsoidu, vnejsi plasty svetlejsi, vnitrni tmavsi
     const n = new V(), p = new V();
+    if (spec.br > 0) {
+      // v126: koruna z hlavnich vetvi; na kazde shluky karet (ratolesti s listy), mezery mezi shluky, nepravidelna silueta
+      const LM = far ? 5 : 7, CL = far ? 2 : 3, CPC = far ? 3 : 5;
+      for (let b = 0; b < LM; b++) {
+        const a = (b / LM) * 6.283 + (rnd() - 0.5) * 0.7;
+        const y0 = H * (0.52 + 0.3 * rnd()), k0 = y0 / H;
+        const s0 = new V(px * k0 * 0.9, y0, pz * k0 * 0.9);
+        const L = rx * (0.62 + 0.4 * rnd()), rise = ry * (0.15 + 0.9 * rnd());
+        const e = new V(s0.x + Math.cos(a) * L, Math.min(s0.y + rise + 0.4, cy + ry * 0.9), s0.z + Math.sin(a) * L);
+        const mid = new V().lerpVectors(s0, e, 0.5); mid.y += 0.35 + rnd() * 0.5;
+        if (!far) {
+          addTube(TR, s0, mid, 0.1, 0.06, 5, bk, bk); addTube(TR, mid, e, 0.06, 0.022, 4, bk, bk);
+          for (let f = 0; f < 2; f++) { const tf = new V().lerpVectors(mid, e, 0.2 + 0.5 * rnd()), af = a + (f ? 0.7 : -0.7) + (rnd() - 0.5) * 0.4; addTube(TR, tf, new V(tf.x + Math.cos(af) * L * 0.3, tf.y + 0.4 + rnd() * 0.7, tf.z + Math.sin(af) * L * 0.3), 0.03, 0.012, 3, bk, bk); }
+        }
+        for (let c = 0; c < CL; c++) {
+          const t = 0.42 + 0.58 * ((c + rnd() * 0.7) / CL), q2 = Math.min(1, t * 2), qa = q2 <= 1 ? 0 : 0;
+          void qa;
+          const base = t < 0.5 ? new V().lerpVectors(s0, mid, t * 2) : new V().lerpVectors(mid, e, (t - 0.5) * 2);
+          const cr = (far ? 0.9 : 0.7) + 0.8 * t;
+          for (let k = 0; k < CPC; k++) {
+            p.set(base.x + (rnd() - 0.5) * 2 * cr, base.y + (rnd() - 0.35) * cr * 1.2, base.z + (rnd() - 0.5) * 2 * cr);
+            const d = new V(p.x - crownC.x, (p.y - crownC.y) * 1.3, p.z - crownC.z).normalize();
+            n.copy(d).multiplyScalar(0.55).add(new V((rnd() - 0.5) * 0.9, 0.35 + rnd() * 0.55, (rnd() - 0.5) * 0.9)).normalize();
+            const sn = d.clone().multiplyScalar(0.7).add(new V(0, 0.6, 0)).normalize();
+            const hf = clamp((p.y - (cy - ry)) / (2 * ry), 0, 1);
+            const out = clamp(Math.hypot(p.x - crownC.x, p.z - crownC.z) / rx, 0, 1.1);
+            const shade = (0.36 + 0.62 * hf + 0.3 * out) * (0.88 + rnd() * 0.24);
+            addCard(CR, p, n, (1.35 + rnd() * 0.8) * (far ? 1.45 : 1), rnd() * 6.283, shade, sn);
+            if (!far && out > 0.55 && rnd() < 0.7) { const p2 = p.clone().addScaledVector(d, 0.7 + rnd() * 0.5); p2.y -= rnd() * 0.3; addCard(CR, p2, n, 0.75 + rnd() * 0.4, rnd() * 6.283, shade * 1.08, sn); }
+          }
+        }
+      }
+      // vrcholek a tmave karty uvnitr
+      for (let k = 0; k < (far ? 2 : 5); k++) {
+        p.set(crownC.x + (rnd() - 0.5) * rx * 0.9, crownC.y + ry * (0.3 + 0.7 * rnd()), crownC.z + (rnd() - 0.5) * rx * 0.9);
+        n.set(rnd() - 0.5, 0.8, rnd() - 0.5).normalize();
+        addCard(CR, p, n, (1.5 + rnd() * 0.8) * (far ? 1.4 : 1), rnd() * 6.283, 0.85 + rnd() * 0.25, new V(0, 1, 0));
+      }
+      for (let k = 0; k < (far ? 2 : 4); k++) {
+        p.set(crownC.x + (rnd() - 0.5) * rx * 0.5, crownC.y - ry * 0.2 + (rnd() - 0.5) * ry * 0.5, crownC.z + (rnd() - 0.5) * rx * 0.5);
+        n.set(rnd() - 0.5, 0.6, rnd() - 0.5).normalize();
+        addCard(CR, p, n, 2.0 + rnd() * 0.6, rnd() * 6.283, 0.3, new V(0, 0.4, 0).add(n.clone().multiplyScalar(0.3)).normalize());
+      }
+      return { trunk: toGeo(TR, true), crown: toGeo(CR, true) };
+    }
+    // koruna: listove karty v elipsoidu, vnejsi plasty svetlejsi, vnitrni tmavsi
     for (let i = 0; i < NC; i++) {
       const th = rnd() * 6.283, u = -0.55 + rnd() * 1.55, uc = Math.min(1, u), rad = Math.sqrt(1 - uc * uc);
       const d = new V(rad * Math.cos(th), uc, rad * Math.sin(th));
@@ -10080,7 +10149,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
       n.set(rnd() - 0.5, 0.6, rnd() - 0.5).normalize();
       addCard(CR, p, n, range(spec.card, rnd) * 1.1, rnd() * 6.283, 0.4, new V(0, 0.3, 0).add(n.clone().multiplyScalar(0.3)).normalize());
     }
-    return { trunk: toGeo(TR, false), crown: toGeo(CR, true) };
+    return { trunk: toGeo(TR, true), crown: toGeo(CR, true) };
   }
 
   // keř: kopule z listovych karet
@@ -10096,18 +10165,56 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     return toGeo(G, true);
   }
 
-  function leafTexture() {
+  // v127: kura (procedurální): hladka seda buku s jemnou vlnou + svisle rýhy habru a skvrny lišejníku/mechu
+  function barkTexture() {
     const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d'), rnd = DV.rng(77);
-    for (let i = 0; i < 300; i++) {
-      const a = rnd() * 6.283, r = Math.sqrt(rnd()) * S * 0.46 * (0.78 + rnd() * 0.3);
-      const x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r;
-      const l = 11 + rnd() * 9, w = 5.5 + rnd() * 4, v = rnd() < 0.2 ? 105 + rnd() * 40 : 165 + rnd() * 90;
-      g.fillStyle = 'rgb(' + (v * 0.9 | 0) + ',' + (v | 0) + ',' + (v * 0.66 | 0) + ')';
-      g.save(); g.translate(x, y); g.rotate(rnd() * Math.PI * 2);
-      g.beginPath(); g.moveTo(0, -l); g.quadraticCurveTo(w, -l * 0.2, 0, l); g.quadraticCurveTo(-w, -l * 0.2, 0, -l); g.fill();
-      g.restore();
+    const g = c.getContext('2d'), rnd = DV.rng(311);
+    g.fillStyle = 'rgb(168,162,152)'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 90; i++) { // svisle ryhy (tilable v x)
+      const x = rnd() * S, w = 1.5 + rnd() * 4, v = 95 + rnd() * 60;
+      g.fillStyle = 'rgba(' + (v * 0.85 | 0) + ',' + (v * 0.82 | 0) + ',' + (v * 0.76 | 0) + ',' + (0.25 + rnd() * 0.35) + ')';
+      for (const dx of [0, -S, S]) { g.beginPath(); g.moveTo(x + dx, 0); g.bezierCurveTo(x + dx + (rnd() - 0.5) * 10, S * 0.3, x + dx + (rnd() - 0.5) * 10, S * 0.7, x + dx + (rnd() - 0.5) * 6, S); g.lineTo(x + dx + w, S); g.lineTo(x + dx + w, 0); g.fill(); }
     }
+    for (let i = 0; i < 26; i++) { // skvrny mechu/lisejniku
+      const x = rnd() * S, y = rnd() * S, r = 6 + rnd() * 18, gn = rnd() < 0.6;
+      const gr = g.createRadialGradient(x, y, 1, x, y, r);
+      gr.addColorStop(0, gn ? 'rgba(92,110,62,0.55)' : 'rgba(205,205,180,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; for (const dx of [0, -S, S]) { g.beginPath(); g.ellipse(x + dx, y, r * 0.7, r * 1.4, 0, 0, 6.283); g.fill(); }
+    }
+    for (let i = 0; i < 1400; i++) { const v = 90 + rnd() * 110; g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v * 0.92 | 0) + ',0.16)'; g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 2, 1 + rnd() * 6); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    return t;
+  }
+  function leafTexture() {
+    // v126: karta = vetvicky s konkretnimi listy (oválne, zilnatina, barevna variace), ne kulate "konfety"
+    const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), rnd = DV.rng(77);
+    const leaf = (x, y, ang, l, w, v) => {
+      g.save(); g.translate(x, y); g.rotate(ang);
+      const r = v * (0.86 + rnd() * 0.18), gg = v, b = v * (0.52 + rnd() * 0.12);
+      g.fillStyle = 'rgb(' + (r | 0) + ',' + (gg | 0) + ',' + (b | 0) + ')';
+      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -l * 0.25, w * 0.9, -l * 0.8, 0, -l); g.bezierCurveTo(-w * 0.9, -l * 0.8, -w, -l * 0.25, 0, 0); g.fill();
+      g.strokeStyle = 'rgba(' + (r * 1.12 | 0) + ',' + Math.min(255, gg * 1.15 | 0) + ',' + (b * 1.0 | 0) + ',0.75)'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -l * 0.92); g.stroke();
+      g.lineWidth = 0.8;
+      for (let k = 1; k <= 3; k++) { g.beginPath(); g.moveTo(0, -l * k * 0.22); g.lineTo(w * 0.62, -l * (k * 0.22 + 0.16)); g.moveTo(0, -l * k * 0.22); g.lineTo(-w * 0.62, -l * (k * 0.22 + 0.16)); g.stroke(); }
+      g.restore();
+    };
+    const twig = (x0, y0, ang, len, depth) => {
+      const dx = Math.sin(ang), dy = -Math.cos(ang);
+      g.strokeStyle = 'rgb(70,52,36)'; g.lineWidth = depth ? 3.2 : 4.5;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + dx * len, y0 + dy * len); g.stroke();
+      const nL = depth ? 6 : 8;
+      for (let i = 1; i <= nL; i++) {
+        const t = i / nL, x = x0 + dx * len * t, y = y0 + dy * len * t;
+        const v = rnd() < 0.18 ? 100 + rnd() * 35 : 150 + rnd() * 95;
+        for (const sd of [-1, 1]) leaf(x, y, ang + sd * (0.65 + rnd() * 0.5), 34 + rnd() * 14 - (1 - t) * 4, 13 + rnd() * 5, v);
+        if (!depth && i > 2 && i < nL && rnd() < 0.6) twig(x, y, ang + (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 0.4), len * (0.32 + rnd() * 0.18), 1);
+      }
+      leaf(x0 + dx * len, y0 + dy * len, ang + (rnd() - 0.5) * 0.3, 38 + rnd() * 10, 15 + rnd() * 4, 170 + rnd() * 70);
+    };
+    for (let k = 0; k < 7; k++) twig(S * (0.2 + 0.6 * (k + rnd() * 0.5) / 7), S * (0.96 - rnd() * 0.08), (rnd() - 0.5) * 1.5, S * (0.42 + rnd() * 0.22), 0);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return t;
@@ -10119,12 +10226,30 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     const rnd = DV.rng(1717), T = DV.track, sc = this.scene;
     const tex = leafTexture();
     const leafMat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
-    const barkMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const barkMat = new THREE.MeshLambertMaterial({ map: barkTexture(), vertexColors: true });
     const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.42 });
+    // v125: vitr - houpani korun (vertex shader), kmen jen lehce; cas se aktualizuje ve World.render
+    const windT = this.windTime || (this.windTime = { value: 0 });
+    const addWind = (mt, amp, fl0) => {
+      mt.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = windT;
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+          `#include <begin_vertex>
+          float wh = clamp(position.y / 12.0, 0.0, 1.2);
+          vec3 wip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+          float wph = wip.x * 0.21 + wip.z * 0.17;
+          float wg = sin(uTime * 0.9 + wip.x * 0.03 + wip.z * 0.025) * 0.5 + 0.5;
+          float sw = (sin(uTime * 1.25 + wph) * 0.55 + sin(uTime * 2.3 + wph * 1.6) * 0.25 + wg * 0.7) * ${amp.toFixed(3)};
+          float fl = sin(uTime * 4.6 + position.x * 1.9 + position.z * 1.5 + position.y * 0.8) * ${fl0.toFixed(3)} * wh;
+          transformed.x += sw * wh * wh + fl;
+          transformed.z += sw * wh * wh * 0.6 + fl * 0.7;`);
+      };
+    };
+    addWind(leafMat, 0.5, 0.07); addWind(barkMat, 0.5, 0.0); addWind(depthMat, 0.5, 0.07); // v127: stiny se houpou s korunou
     // varianty: 3 druhy x 2 tvary
     const variants = [];
-    for (const name of ['buk', 'habr', 'mlady']) for (let v = 0; v < 2; v++) variants.push({ name, far: false, geo: buildSpecies(SPECIES[name], DV.rng(900 + v * 17 + name.length * 5)), items: [] });
-    for (const name of ['buk', 'habr']) for (let v = 0; v < 2; v++) variants.push({ name, far: true, geo: buildSpecies(SPECIES[name], DV.rng(1300 + v * 23 + name.length * 7), true), items: [] }); // zjednodusene pro vzdalene stromy
+    for (const name of ['buk', 'habr', 'mlady']) for (let v = 0; v < (name === 'mlady' ? 2 : 4); v++) variants.push({ name, far: false, geo: buildSpecies(SPECIES[name], DV.rng(900 + v * 17 + name.length * 5)), items: [] });
+    for (const name of ['buk', 'habr']) for (let v = 0; v < 3; v++) variants.push({ name, far: true, geo: buildSpecies(SPECIES[name], DV.rng(1300 + v * 23 + name.length * 7), true), items: [] }); // zjednodusene pro vzdalene stromy
     const by = (n, far) => variants.filter((x) => x.name === n && !!x.far === !!far);
     // rozdeleni kandidatu
     for (let i = cand.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = cand[i]; cand[i] = cand[j]; cand[j] = t; }
@@ -10533,7 +10658,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
   scr.main = {
     id: 'main',
     titleHtml: 'Zajezdi<b>.si</b>',
-    sub: () => 'Závody v prohlížeči (verze 124).',
+    sub: () => 'Závody v prohlížeči (verze 127).',
     items: () => [
       { t: 'btn', label: 'Jet!', big: true, go: true, fn: () => { menu.clear(); startRun(); } },
       { t: 'btn', label: 'Trať', val: () => DV.TRACKS[0].name, fn: () => menu.go(scr.tracks, true) },
@@ -10958,7 +11083,7 @@ window.DV.MODELS={"SportsCar":{"len":3.969,"xmin":-1.985,"xmax":1.984,"mat":{"Bl
     DV.runlog.enabled = settings.log !== false;
     if (statRun && tRun > 2) DV.stats.end(settings.vehicle, false, 0);
     statRun = false; crashCool = 0;
-    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 124 });
+    DV.runlog.begin({ vehicle: settings.vehicle, vehicleName: vehicle().name, assist: settings.assist, help: settings.autoHelp !== false ? +DV.helpFloor(vehicle()).toFixed(2) : 0, manual: settings.manual, quality: QUAL[settings.quality], player: settings.name, version: 127 });
     tRun = 0; crossed = false; cdT = 0; cdN = 4; tOut = 0.6 + 3 * 0.75 + 0.5 + Math.random() * 0.9; lightsHideAt = 0; tRunLights = 0; el.hLights.classList.remove('hide'); for (const i of el.hLights.firstChild.children) i.classList.remove('on'); usedRecover = false; splitsDone = []; trace = []; traceT = 0; result = null; vmax = 0;
     camSnap = true; touchIdle = 0; el.touch.classList.remove('idle');
     DV.video.cancel(); if (settings.video && DV.video.supported) DV.video.start(world.renderer.domElement, DV.isTouchDevice || I.last === 'touch', A);
